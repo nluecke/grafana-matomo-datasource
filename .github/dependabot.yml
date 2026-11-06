@@ -24,6 +24,10 @@ updates:
       # typescript-eslint 8.x accepts TypeScript below 6.1 (peer); revisit major updates when it supports them.
       - dependency-name: 'typescript'
         update-types: ['version-update:semver-major']
+      # sign-plugin 4 needs Node 24.5+, CI and the release action run Node 22. Signing only runs
+      # after catalog approval, so CI would not catch a break. Revisit when moving to Node 24.
+      - dependency-name: '@grafana/sign-plugin'
+        update-types: ['version-update:semver-major']
     groups:
       unit-test:
         patterns:
