@@ -1,0 +1,54 @@
+# Local dev stack: Grafana OSS with the plugin mounted, Matomo + MariaDB.
+# Start with `make dev` (builds the plugin, installs and seeds Matomo); see README.
+name: grafana-matomo
+
+services:
+  grafana:
+    extends:
+      file: .config/docker-compose-base.yaml
+      service: grafana
+    build:
+      args:
+        grafana_image: ${GRAFANA_IMAGE:-grafana}
+    # Replaces the base ports (3000 + delve 2345) so both can be moved if taken.
+    ports: !override
+      - '${GRAFANA_PORT:-3000}:3000/tcp'
+    environment:
+      MATOMO_PROVISIONING_URL: http://matomo/
+      MATOMO_VIEW_TOKEN: ${MATOMO_VIEW_TOKEN:-}
+      MATOMO_CLOUD_URL: ${MATOMO_CLOUD_URL:-}
+      MATOMO_CLOUD_TOKEN: ${MATOMO_CLOUD_TOKEN:-}
+    depends_on:
+      matomo:
+        condition: service_started
+
+  mariadb:
+    image: mariadb:${MARIADB_VERSION:-11.4}
+    environment:
+      MARIADB_ROOT_PASSWORD: matomo-root
+      MARIADB_DATABASE: matomo
+      MARIADB_USER: matomo
+      MARIADB_PASSWORD: matomo
+    command: ['--max-allowed-packet=64MB']
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+      interval: 5s
+      retries: 20
+
+  matomo:
+    image: matomo:${MATOMO_VERSION:-5.14.2-apache}
+    ports:
+      - '${MATOMO_PORT:-8080}:80'
+    environment:
+      PHP_MEMORY_LIMIT: 1024M
+    volumes:
+      - matomo_data:/var/www/html
+    depends_on:
+      mariadb:
+        condition: service_healthy
+
+volumes:
+  db_data:
+  matomo_data:

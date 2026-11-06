@@ -1,0 +1,30 @@
+apiVersion: 1
+
+datasources:
+  # Matomo from docker-compose.yaml, view-only user created by scripts/dev/bootstrap.sh
+  - name: 'Matomo'
+    uid: 'matomo-local'
+    type: 'nluecke-matomo-datasource'
+    access: proxy
+    isDefault: true
+    orgId: 1
+    editable: true
+    url: '${MATOMO_PROVISIONING_URL}'
+    jsonData:
+      defaultSiteId: 1
+      cacheTtlSeconds: 60
+    secureJsonData:
+      tokenAuth: '${MATOMO_VIEW_TOKEN}'
+
+  # Optional Matomo Cloud instance, configured via .env (MATOMO_CLOUD_URL / MATOMO_CLOUD_TOKEN)
+  - name: 'Matomo Cloud'
+    uid: 'matomo-cloud'
+    type: 'nluecke-matomo-datasource'
+    access: proxy
+    orgId: 1
+    editable: true
+    url: '${MATOMO_CLOUD_URL}'
+    jsonData:
+      defaultSiteId: 1
+    secureJsonData:
+      tokenAuth: '${MATOMO_CLOUD_TOKEN}'
