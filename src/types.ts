@@ -83,6 +83,17 @@ export interface SegmentsResponse {
   dimensions: SegmentOption[];
 }
 
+/** Query of a dashboard variable (query variable with this data source). */
+export type VariableQueryType = 'sites' | 'segments' | 'segmentValues';
+
+export interface MatomoVariableQuery extends DataQuery {
+  type?: VariableQueryType;
+  /** Site id or a variable; empty = default site. Not used for "sites". */
+  siteId?: string;
+  /** Segment dimension for "segmentValues", e.g. countryCode. */
+  segment?: string;
+}
+
 export const DEFAULT_CACHE_TTL_SECONDS = 300;
 export const MAX_CACHE_TTL_SECONDS = 86400;
 export const DEFAULT_TIMEOUT_SECONDS = 60;

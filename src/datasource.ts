@@ -1,14 +1,16 @@
-import { CoreApp, DataSourceInstanceSettings, ScopedVars } from '@grafana/data';
+import { CoreApp, DataSourceInstanceSettings, MetricFindValue, ScopedVars } from '@grafana/data';
 import { DataSourceWithBackend, getTemplateSrv } from '@grafana/runtime';
 
 import {
   DEFAULT_QUERY,
   MatomoDataSourceOptions,
   MatomoQuery,
+  MatomoVariableQuery,
   ReportOption,
   SegmentsResponse,
   SiteOption,
 } from './types';
+import { MatomoVariableSupport } from './variables';
 
 /**
  * Formats a variable value for a Matomo segment definition. Values are URL-encoded as
@@ -21,12 +23,32 @@ export function formatSegmentValue(value: string | string[]): string {
   return values.map((v) => encodeURIComponent(v)).join(',');
 }
 
+/** A segment that is only a variable (`$segment`, `${segment}`), e.g. of saved segments. */
+const WHOLE_VARIABLE = /^\$(\w+|\{\w+(:\w+)?\})$/;
+
+/**
+ * Replaces variables in a segment. A segment consisting of a single variable takes its
+ * value as a complete definition (saved segments are already encoded); variables inside
+ * a definition are values of a condition and get URL-encoded.
+ */
+export function interpolateSegment(
+  segment: string,
+  replace: (target: string, format: (value: string | string[]) => string) => string
+): string {
+  const trimmed = segment.trim();
+  if (WHOLE_VARIABLE.test(trimmed)) {
+    return replace(trimmed, (v) => (Array.isArray(v) ? v.join(',') : v));
+  }
+  return replace(segment, formatSegmentValue);
+}
+
 export class DataSource extends DataSourceWithBackend<MatomoQuery, MatomoDataSourceOptions> {
   readonly defaultSiteId?: number;
 
   constructor(instanceSettings: DataSourceInstanceSettings<MatomoDataSourceOptions>) {
     super(instanceSettings);
     this.defaultSiteId = instanceSettings.jsonData.defaultSiteId;
+    this.variables = new MatomoVariableSupport(this);
   }
 
   getDefaultQuery(_: CoreApp): Partial<MatomoQuery> {
@@ -41,7 +63,9 @@ export class DataSource extends DataSourceWithBackend<MatomoQuery, MatomoDataSou
     return {
       ...query,
       siteId: query.siteId ? srv.replace(query.siteId, scopedVars) : query.siteId,
-      segment: query.segment ? srv.replace(query.segment, scopedVars, formatSegmentValue) : query.segment,
+      segment: query.segment
+        ? interpolateSegment(query.segment, (target, format) => srv.replace(target, scopedVars, format))
+        : query.segment,
     };
   }
 
@@ -51,8 +75,8 @@ export class DataSource extends DataSourceWithBackend<MatomoQuery, MatomoDataSou
   }
 
   /** Resolves a site id that may be a template variable; '' when unresolved. */
-  resolveSiteId(siteId?: string): string {
-    const id = getTemplateSrv().replace(siteId ?? '');
+  resolveSiteId(siteId?: string, scopedVars?: ScopedVars): string {
+    const id = getTemplateSrv().replace(siteId ?? '', scopedVars);
     if (id) {
       return /^\d+$/.test(id) ? id : '';
     }
@@ -73,5 +97,27 @@ export class DataSource extends DataSourceWithBackend<MatomoQuery, MatomoDataSou
 
   getSegmentValues(siteId: string, segment: string): Promise<string[]> {
     return this.getResource<string[]>('segment-values', { siteId, segment });
+  }
+
+  /** Values of a query variable. */
+  async findVariableValues(query: MatomoVariableQuery, scopedVars?: ScopedVars): Promise<MetricFindValue[]> {
+    if ((query.type ?? 'sites') === 'sites') {
+      const sites = await this.getSites();
+      return sites.map((s) => ({ text: s.name, value: String(s.id) }));
+    }
+    const siteId = this.resolveSiteId(query.siteId, scopedVars);
+    if (!siteId) {
+      return [];
+    }
+    if (query.type === 'segments') {
+      const { saved } = await this.getSegments(siteId);
+      return saved.map((s) => ({ text: s.name, value: s.segment }));
+    }
+    const segment = getTemplateSrv().replace(query.segment ?? '', scopedVars);
+    if (!segment) {
+      return [];
+    }
+    const values = await this.getSegmentValues(siteId, segment);
+    return values.map((v) => ({ text: String(v), value: String(v) }));
   }
 }
