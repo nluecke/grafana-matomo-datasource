@@ -1,5 +1,5 @@
 import { test, expect } from '@grafana/plugin-e2e';
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 // Runs against the seeded dev stack (`make dev`, in CI a 7-day seed without GeoIP).
 
@@ -8,6 +8,14 @@ async function pick(row: Locator, name: string, option: string) {
   await input.click();
   await input.fill(option);
   await row.page().getByRole('option', { name: option, exact: false }).first().click();
+}
+
+// Editor changes run the query themselves. Clicking refresh while that query is running
+// would hit the cancel button, so wait for the response of the change instead.
+async function expectQueryOK(page: Page, action: () => Promise<void>) {
+  const response = page.waitForResponse((r) => r.url().includes('/api/ds/query'));
+  await action();
+  expect((await response).ok()).toBe(true);
 }
 
 test.beforeEach(async ({ panelEditPage, readProvisionedDataSource }) => {
@@ -21,31 +29,28 @@ test('default query returns the visits summary', async ({ panelEditPage }) => {
   await expect(row.getByRole('combobox', { name: 'Site' })).toHaveValue(/\(1\)/);
   await expect(row.getByRole('combobox', { name: 'Report' })).toHaveValue('Visits Summary');
   await panelEditPage.setVisualization('Table');
-  await expect(panelEditPage.refreshPanel()).toBeOK();
+  // The panel runs the default query on its own; refreshing could cancel it.
   await expect(panelEditPage.panel.fieldNames).toContainText(['nb_visits', 'nb_actions']);
 });
 
 test('report query lists countries', async ({ panelEditPage }) => {
   const row = panelEditPage.getQueryEditorRow('A');
-  await row.getByRole('radio', { name: 'Report' }).check({ force: true });
-  await pick(row, 'Report', 'Country');
   await panelEditPage.setVisualization('Table');
-  await expect(panelEditPage.refreshPanel()).toBeOK();
+  await row.getByRole('radio', { name: 'Report' }).check({ force: true });
+  await expectQueryOK(row.page(), () => pick(row, 'Report', 'Country'));
   await expect(panelEditPage.panel.fieldNames).toContainText(['label', 'nb_visits']);
 });
 
 test('evolution query shows a hint for rates', async ({ panelEditPage }) => {
   const row = panelEditPage.getQueryEditorRow('A');
   await row.getByRole('radio', { name: 'Evolution' }).check({ force: true });
-  await pick(row, 'Metrics', 'Bounce Rate');
+  await expectQueryOK(row.page(), () => pick(row, 'Metrics', 'Bounce Rate'));
   await expect(row.getByText(/bounce_rate: values per period/)).toBeVisible();
-  await expect(panelEditPage.refreshPanel()).toBeOK();
 });
 
 test('live query shows the minutes field', async ({ panelEditPage }) => {
   const row = panelEditPage.getQueryEditorRow('A');
-  await row.getByRole('radio', { name: 'Live' }).check({ force: true });
+  await expectQueryOK(row.page(), () => row.getByRole('radio', { name: 'Live' }).check({ force: true }));
   await expect(row.getByRole('combobox', { name: 'Report' })).toHaveCount(0);
   await expect(row.getByText('Minutes')).toBeVisible();
-  await expect(panelEditPage.refreshPanel()).toBeOK();
 });
