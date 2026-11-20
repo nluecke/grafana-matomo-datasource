@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
+	"strings"
 	"sync"
 )
 
@@ -32,6 +34,7 @@ type Server struct {
 	mu        sync.Mutex
 	responses map[string][]Response
 	requests  []Request
+	inner     []url.Values
 }
 
 // New starts a fake server; close it with Close.
@@ -82,17 +85,12 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	method := post.Get("method")
-	s.mu.Lock()
-	rs := s.responses[method]
-	var resp Response
-	if len(rs) > 0 {
-		resp = rs[0]
-		if len(rs) > 1 {
-			s.responses[method] = rs[1:]
-		}
+	resp, ok := s.next(method)
+	if !ok && method == bulkMethod {
+		writeJSON(w, http.StatusOK, s.bulk(post))
+		return
 	}
-	s.mu.Unlock()
-	if len(rs) == 0 {
+	if !ok {
 		writeJSON(w, http.StatusBadRequest, `{"result":"error","message":"The method does not exist."}`)
 		return
 	}
@@ -107,6 +105,52 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", ct)
 	w.WriteHeader(status)
 	_, _ = w.Write([]byte(resp.Body))
+}
+
+const bulkMethod = "API.getBulkRequest"
+
+// next pops the next registered response of a method.
+func (s *Server) next(method string) (Response, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	rs := s.responses[method]
+	if len(rs) == 0 {
+		return Response{}, false
+	}
+	if len(rs) > 1 {
+		s.responses[method] = rs[1:]
+	}
+	return rs[0], true
+}
+
+// bulk answers API.getBulkRequest like Matomo: one result per urls[i] in order, with the
+// responses registered for the inner methods; unknown methods yield an error object.
+func (s *Server) bulk(post url.Values) string {
+	var items []string
+	for i := 0; ; i++ {
+		raw, ok := post["urls["+strconv.Itoa(i)+"]"]
+		if !ok {
+			break
+		}
+		inner, _ := url.ParseQuery(raw[0])
+		s.mu.Lock()
+		s.inner = append(s.inner, inner)
+		s.mu.Unlock()
+		resp, ok := s.next(inner.Get("method"))
+		if !ok {
+			items = append(items, `{"result":"error","message":"The method does not exist."}`)
+			continue
+		}
+		items = append(items, resp.Body)
+	}
+	return "[" + strings.Join(items, ",") + "]"
+}
+
+// BulkItems returns the inner calls of all bulk requests.
+func (s *Server) BulkItems() []url.Values {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]url.Values(nil), s.inner...)
 }
 
 func writeJSON(w http.ResponseWriter, status int, body string) {

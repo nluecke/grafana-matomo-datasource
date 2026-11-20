@@ -85,15 +85,40 @@ func (c *Cache) Do(ctx context.Context, key string, ttl time.Duration, fn func(c
 
 	c.mu.Lock()
 	delete(c.inflight, key)
-	if cl.err == nil && ttl > 0 && len(cl.body) <= c.maxBytes/4 {
-		c.removeLocked(key)
-		c.entries[key] = cacheEntry{body: cl.body, expires: c.now().Add(ttl)}
-		c.size += len(cl.body)
-		c.evictLocked()
+	if cl.err == nil {
+		c.setLocked(key, cl.body, ttl)
 	}
 	c.mu.Unlock()
 	close(cl.done)
 	return cl.body, false, cl.err
+}
+
+// Get returns a cached, unexpired body.
+func (c *Cache) Get(key string) ([]byte, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	e, ok := c.entries[key]
+	if !ok || !c.now().Before(e.expires) {
+		return nil, false
+	}
+	return e.body, true
+}
+
+// Set stores a body fetched outside of Do (e.g. as part of a bulk request).
+func (c *Cache) Set(key string, body []byte, ttl time.Duration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.setLocked(key, body, ttl)
+}
+
+func (c *Cache) setLocked(key string, body []byte, ttl time.Duration) {
+	if ttl <= 0 || len(body) > c.maxBytes/4 {
+		return
+	}
+	c.removeLocked(key)
+	c.entries[key] = cacheEntry{body: body, expires: c.now().Add(ttl)}
+	c.size += len(body)
+	c.evictLocked()
 }
 
 func (c *Cache) removeLocked(key string) {
