@@ -191,6 +191,9 @@ jobs:
           docker compose up -d matomo
           SKIP_GEOIP=1 ./scripts/dev/bootstrap.sh
 
+      - name: Seed a week of synthetic visits
+        run: SEED_DAYS=7 ./scripts/dev/seed.sh
+
       - name: Start Grafana
         run: |
           set -a; . ./.env; set +a

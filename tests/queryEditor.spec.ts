@@ -1,7 +1,7 @@
 import { test, expect } from '@grafana/plugin-e2e';
 import type { Locator } from '@playwright/test';
 
-// Runs against the seeded dev stack (`make dev`): site 1 has 90 days of synthetic visits.
+// Runs against the seeded dev stack (`make dev`, in CI a 7-day seed without GeoIP).
 
 async function pick(row: Locator, name: string, option: string) {
   const input = row.getByRole('combobox', { name });
@@ -31,7 +31,7 @@ test('report query lists countries', async ({ panelEditPage }) => {
   await pick(row, 'Report', 'Country');
   await panelEditPage.setVisualization('Table');
   await expect(panelEditPage.refreshPanel()).toBeOK();
-  await expect(panelEditPage.panel.data).toContainText(['Germany']);
+  await expect(panelEditPage.panel.fieldNames).toContainText(['label', 'nb_visits']);
 });
 
 test('evolution query shows a hint for rates', async ({ panelEditPage }) => {
