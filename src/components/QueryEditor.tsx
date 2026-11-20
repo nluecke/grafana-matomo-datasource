@@ -18,6 +18,7 @@ import type { DataSource } from '../datasource';
 import {
   DEFAULT_EVOLUTION_ROWS,
   DEFAULT_LIVE_MINUTES,
+  DEFAULT_QUERY,
   DEFAULT_REPORT_LIMIT,
   EvolutionPeriod,
   MatomoDataSourceOptions,
@@ -87,6 +88,11 @@ function errorText(e: unknown): string {
 export function QueryEditor({ query, onChange, onRunQuery, datasource }: Props) {
   const queryType: QueryType = query.queryType ?? 'summary';
   const siteId = datasource.resolveSiteId(query.siteId);
+  // Grafana does not apply getDefaultQuery to every new query (e.g. the first query of a
+  // new panel); the backend then queries VisitsSummary.get, so show that.
+  const reportModule = query.module || DEFAULT_QUERY.module;
+  const reportAction = query.module ? query.action : DEFAULT_QUERY.action;
+  const reportId = query.module ? query.reportId : DEFAULT_QUERY.reportId;
 
   const [sites, setSites] = useState<SiteOption[]>([]);
   const [sitesError, setSitesError] = useState<string>();
@@ -140,14 +146,14 @@ export function QueryEditor({ query, onChange, onRunQuery, datasource }: Props) 
 
   const report = useMemo(
     () =>
-      reports?.find((r) => r.id === query.reportId) ??
+      reports?.find((r) => r.id === reportId) ??
       reports?.find(
         (r) =>
-          r.module === query.module &&
-          r.action === query.action &&
+          r.module === reportModule &&
+          r.action === reportAction &&
           JSON.stringify(r.parameters ?? {}) === JSON.stringify(query.parameters ?? {})
       ),
-    [reports, query.reportId, query.module, query.action, query.parameters]
+    [reports, reportId, reportModule, reportAction, query.parameters]
   );
 
   const reportOptions = useMemo<Array<ComboboxOption<string>>>(() => {
@@ -158,17 +164,17 @@ export function QueryEditor({ query, onChange, onRunQuery, datasource }: Props) 
       group: r.category,
       description: r.dimension ? `By ${r.dimension}` : `${r.module}.${r.action}`,
     }));
-    if (query.module && query.action && !report) {
+    if (reportModule && reportAction && !report) {
       // Saved query whose report is not offered (other site, disabled plugin).
       opts.unshift({
-        label: `${query.module}.${query.action}`,
-        value: query.reportId ?? `${query.module}.${query.action}`,
+        label: `${reportModule}.${reportAction}`,
+        value: reportId ?? `${reportModule}.${reportAction}`,
         group: 'Current',
         description: 'Not available for this site',
       });
     }
     return opts;
-  }, [reports, queryType, query.module, query.action, query.reportId, report]);
+  }, [reports, queryType, reportModule, reportAction, reportId, report]);
 
   const metricOptions = useMemo<Array<ComboboxOption<string>>>(() => {
     if (queryType === 'live') {
@@ -231,8 +237,7 @@ export function QueryEditor({ query, onChange, onRunQuery, datasource }: Props) 
             width={60}
             options={reportOptions}
             value={
-              report?.id ??
-              (query.module && query.action ? (query.reportId ?? `${query.module}.${query.action}`) : null)
+              report?.id ?? (reportModule && reportAction ? (reportId ?? `${reportModule}.${reportAction}`) : null)
             }
             loading={!!siteId && reports === undefined && !error}
             placeholder={siteId ? 'Select a report' : 'Select a site first'}

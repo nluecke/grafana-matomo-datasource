@@ -46,7 +46,8 @@ export class DataSource extends DataSourceWithBackend<MatomoQuery, MatomoDataSou
   }
 
   filterQuery(query: MatomoQuery): boolean {
-    return !query.hide && !!query.queryType;
+    // Empty fields fall back to the defaults in the backend (summary of VisitsSummary.get).
+    return !query.hide;
   }
 
   /** Resolves a site id that may be a template variable; '' when unresolved. */
