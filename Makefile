@@ -13,7 +13,7 @@ else
 endif
 
 .PHONY: dev build build-frontend build-backend matomo bootstrap seed reseed down clean logs \
-	test test-integration security e2e matomo6 matomo6-down
+	test test-integration security e2e matomo6 matomo6-down dashboard seed-live pdc
 
 ## dev: build the plugin, start and seed Matomo (first run ~5 min), start Grafana
 dev: build matomo
@@ -82,6 +82,21 @@ security:
 ## e2e: Playwright tests against the running dev stack
 e2e:
 	GRAFANA_URL=http://localhost:$${GRAFANA_PORT:-3000} npm run e2e
+
+## seed-live: track synthetic visits continuously (real-time panels, alert demo); Ctrl-C stops
+seed-live:
+	python3 -I scripts/dev/seed_live.py $(ARGS)
+
+## pdc: dev stack with Grafana routing data source traffic through a SOCKS5 proxy (like PDC)
+pdc: build matomo
+	./scripts/dev/seed.sh --if-empty
+	set -a; . ./.env; set +a; docker compose -f docker-compose.yaml -f docker-compose.pdc.yaml up -d --build grafana
+	@echo "Grafana with SOCKS5 proxy: http://localhost:$${GRAFANA_PORT:-3000} (enable \"Secure Socks Proxy\" in the data source)"
+
+## dashboard: regenerate the bundled "Matomo Overview" dashboard
+dashboard:
+	python3 -I scripts/dev/gen_dashboard.py
+	npx prettier --write src/dashboards
 
 ## matomo6: second Matomo with the 6.x pre-release on port 8086 (token scopes)
 matomo6:
