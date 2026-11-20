@@ -129,3 +129,32 @@ func TestCacheSizeBound(t *testing.T) {
 		t.Error("oversized body was cached")
 	}
 }
+
+func TestCacheGetSet(t *testing.T) {
+	c := NewCache(1000)
+	now := time.Date(2026, 11, 20, 10, 0, 0, 0, time.UTC)
+	c.now = func() time.Time { return now }
+	c.Set("a", []byte("x"), time.Minute)
+	c.Set("off", []byte("y"), 0)
+	c.Set("big", make([]byte, 300), time.Minute) // > maxBytes/4
+	if b, ok := c.Get("a"); !ok || string(b) != "x" {
+		t.Errorf("Get(a) = %q, %v", b, ok)
+	}
+	for _, k := range []string{"off", "big", "missing"} {
+		if _, ok := c.Get(k); ok {
+			t.Errorf("%s must not be cached", k)
+		}
+	}
+	now = now.Add(2 * time.Minute)
+	if _, ok := c.Get("a"); ok {
+		t.Error("expired entry returned")
+	}
+	// Do serves entries stored with Set.
+	c.Set("b", []byte("z"), time.Minute)
+	body, hit, err := c.Do(context.Background(), "b", time.Minute, func(context.Context) ([]byte, error) {
+		return nil, errors.New("must not be called")
+	})
+	if err != nil || !hit || string(body) != "z" {
+		t.Errorf("Do = %q, %v, %v", body, hit, err)
+	}
+}

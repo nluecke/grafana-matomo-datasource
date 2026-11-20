@@ -54,3 +54,12 @@ test('live query shows the minutes field', async ({ panelEditPage }) => {
   await expect(row.getByRole('combobox', { name: 'Report' })).toHaveCount(0);
   await expect(row.getByText('Minutes')).toBeVisible();
 });
+
+test('visits query shows the visit log without personal data', async ({ panelEditPage }) => {
+  const row = panelEditPage.getQueryEditorRow('A');
+  await panelEditPage.setVisualization('Table');
+  await expectQueryOK(row.page(), () => row.getByRole('radio', { name: 'Visits' }).check({ force: true }));
+  await expect(row.getByRole('combobox', { name: 'Columns' })).toBeVisible();
+  await expect(panelEditPage.panel.fieldNames).toContainText(['Time', 'Duration', 'Actions']);
+  await expect(panelEditPage.panel.fieldNames).not.toContainText(['IP address']);
+});

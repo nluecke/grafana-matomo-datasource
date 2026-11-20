@@ -28,6 +28,7 @@ const (
 	maxSegmentLength     = 4096
 	maxMetrics           = 50
 	maxReportParams      = 5
+	maxColumns           = 50
 	defaultReportModule  = "VisitsSummary"
 	defaultReportAction  = "get"
 	periodAuto           = "auto"
@@ -57,6 +58,11 @@ type queryModel struct {
 
 	// LastMinutes for live.
 	LastMinutes int `json:"lastMinutes"`
+
+	// Columns of the visits table; empty = columns without personal data.
+	Columns []string `json:"columns"`
+	// StarredOnly limits annotations to starred ones.
+	StarredOnly bool `json:"starredOnly"`
 }
 
 var (
@@ -105,14 +111,26 @@ func parseQuery(raw json.RawMessage, queryType string) (*queryModel, error) {
 		if q.LastMinutes > maxLiveMinutes {
 			return nil, badQuery("Minutes must be at most %d.", maxLiveMinutes)
 		}
-	case QueryTypeVisits, QueryTypeAnnotations:
-		return nil, badQuery("Query type %q is not available yet.", q.QueryType)
+	case QueryTypeVisits:
+		if _, err := selectVisitColumns(q.Columns); err != nil {
+			return nil, err
+		}
+		if q.Limit == 0 {
+			q.Limit = defaultVisitsLimit
+		}
+		if q.Limit > maxVisitsLimit {
+			return nil, badQuery("At most %d visits can be shown.", maxVisitsLimit)
+		}
+	case QueryTypeAnnotations:
 	default:
 		return nil, badQuery("Unknown query type %q.", q.QueryType)
 	}
 
 	if len(q.Segment) > maxSegmentLength {
 		return nil, badQuery("The segment is too long.")
+	}
+	if len(q.Columns) > maxColumns {
+		return nil, badQuery("Select at most %d columns.", maxColumns)
 	}
 	if len(q.Metrics) > maxMetrics {
 		return nil, badQuery("Select at most %d metrics.", maxMetrics)

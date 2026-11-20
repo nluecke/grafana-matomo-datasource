@@ -95,3 +95,20 @@ describe('findVariableValues', () => {
     expect(getResource).not.toHaveBeenCalled();
   });
 });
+
+describe('annotations', () => {
+  const ds = new DataSource({
+    jsonData: { defaultSiteId: 1 },
+  } as unknown as DataSourceInstanceSettings<MatomoDataSourceOptions>);
+
+  it('runs annotation queries as the annotations query type', () => {
+    expect(ds.annotations?.getDefaultQuery?.()).toEqual({ queryType: 'annotations' });
+    const q = ds.annotations?.prepareQuery?.({
+      name: 'Matomo',
+      enable: true,
+      iconColor: 'red',
+      target: { refId: 'A', siteId: '$site', starredOnly: true },
+    });
+    expect(q).toEqual({ refId: 'A', siteId: '$site', starredOnly: true, queryType: 'annotations' });
+  });
+});

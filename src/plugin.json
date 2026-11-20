@@ -6,6 +6,7 @@
   "metrics": true,
   "backend": true,
   "alerting": true,
+  "annotations": true,
   "executable": "gpx_matomo",
   "info": {
     "description": "Web analytics reports, time series and real-time visitors from Matomo On-Premise and Matomo Cloud via the Matomo Reporting API (community plugin, not affiliated with InnoCraft Ltd or the Matomo project)",
