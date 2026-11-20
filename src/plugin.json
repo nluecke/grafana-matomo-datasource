@@ -29,7 +29,11 @@
         "url": "https://github.com/nluecke/grafana-matomo-datasource/issues"
       }
     ],
-    "screenshots": [],
+    "screenshots": [
+      { "name": "Matomo Overview dashboard", "path": "img/screenshot-dashboard.png" },
+      { "name": "Query editor", "path": "img/screenshot-query-editor.png" },
+      { "name": "Data source settings", "path": "img/screenshot-config.png" }
+    ],
     "version": "%VERSION%",
     "updated": "%TODAY%"
   },

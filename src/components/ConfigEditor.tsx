@@ -4,6 +4,7 @@ import { DataSourcePluginOptionsEditorProps, GrafanaTheme2 } from '@grafana/data
 import { config } from '@grafana/runtime';
 import { ConfigSection, ConfigSubSection, DataSourceDescription } from '@grafana/plugin-ui';
 import {
+  Box,
   Divider,
   Field,
   Input,
@@ -164,15 +165,17 @@ export function ConfigEditor(props: Props) {
             onChange={(e: ChangeEvent<HTMLInputElement>) => updateSecret('tokenAuth', e.target.value)}
           />
         </Field>
-        <Stack direction="column" gap={0.5}>
-          <Text variant="bodySmall" color="secondary">
-            The plugin only reads. A token has the rights of its user, so use a dedicated user with view access to the
-            sites you need. Matomo 6 and Matomo Cloud: set the token&apos;s access level to <em>view</em>.
-          </Text>
-          <Text variant="bodySmall" color="secondary">
-            Enabling &quot;Only allow secure requests&quot; for the token is supported and recommended.
-          </Text>
-        </Stack>
+        <Box marginBottom={3}>
+          <Stack direction="column" gap={0.5}>
+            <Text variant="bodySmall" color="secondary">
+              The plugin only reads. A token has the rights of its user, so use a dedicated user with view access to the
+              sites you need. Matomo 6 and Matomo Cloud: set the token&apos;s access level to <em>view</em>.
+            </Text>
+            <Text variant="bodySmall" color="secondary">
+              Enabling &quot;Only allow secure requests&quot; for the token is supported and recommended.
+            </Text>
+          </Stack>
+        </Box>
         <Field
           label="Default site ID"
           description="Preselected site for new queries (the idSite shown in Matomo under Websites > Manage). Optional."
