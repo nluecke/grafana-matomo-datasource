@@ -231,6 +231,13 @@ func TestEvolutionEmptyDaysAndDST(t *testing.T) {
 	if !strings.Contains(noticeTexts(fr), "by day at the finest") {
 		t.Errorf("missing interval notice: %s", noticeTexts(fr))
 	}
+
+	// 30 days at an hourly interval: daily points are plenty, no notice.
+	res = runQueries(t, ds, tq{queryType: "evolution", model: map[string]any{"siteId": "1"},
+		from: "2026-10-01T00:00:00Z", to: "2026-10-31T00:00:00Z", interval: time.Hour, maxPoints: 1000})["A"]
+	if res.Error != nil || strings.Contains(noticeTexts(res.Frames[0]), "finest") {
+		t.Errorf("notice for 30 days: %v %s", res.Error, noticeTexts(res.Frames[0]))
+	}
 }
 
 func TestEvolutionRowsTopN(t *testing.T) {
@@ -262,6 +269,9 @@ func TestEvolutionRowsTopN(t *testing.T) {
 	if res.Frames[1].Fields[1].Labels["label"] != "France" {
 		t.Errorf("second series %v", res.Frames[1].Fields[1].Labels)
 	}
+	if f0.Config == nil || f0.Config.DisplayNameFromDS != "Germany" {
+		t.Errorf("display name %+v, want Germany for a single metric", f0.Config)
+	}
 }
 
 func TestReportTable(t *testing.T) {
@@ -280,8 +290,8 @@ func TestReportTable(t *testing.T) {
 		t.Fatal(res.Error)
 	}
 	call := lastCall(t, s, "Actions.getPageUrls")
-	// November up to today (clamped) is not a whole month → range.
-	if call["period"] != "range" || call["date"] != "2026-11-01,2026-11-20" || call["flat"] != "1" ||
+	// The whole of November, clamped to today: Matomo's month period up to today.
+	if call["period"] != "month" || call["date"] != "2026-11-01" || call["flat"] != "1" ||
 		call["filter_limit"] != "25" || call["idGoal"] != "1" {
 		t.Errorf("unexpected params %v", call)
 	}
@@ -461,5 +471,58 @@ func TestSegmentWithoutDataNotice(t *testing.T) {
 	res = runQueries(t, ds, q)["A"]
 	if strings.Contains(noticeTexts(res.Frames[0]), "segment") {
 		t.Errorf("unexpected segment notice without segment: %s", noticeTexts(res.Frames[0]))
+	}
+}
+
+// Grafana's "This month" (now/M, ends after today) and "This month so far" (ends now):
+// Matomo's month period covers both up to today and has unique visitors.
+func TestSummaryThisMonthKeepsUniques(t *testing.T) {
+	s := matomotest.New()
+	defer s.Close()
+	s.OnJSON("SitesManager.getSitesWithAtLeastViewAccess", querySitesJSON)
+	s.OnJSON("VisitsSummary.get", `{"nb_visits":30,"nb_uniq_visitors":25}`)
+	ds := newQueryDS(t, s, `{}`)
+
+	res := runQueries(t, ds, tq{queryType: "summary", model: map[string]any{"siteId": "1"},
+		from: "2026-10-31T23:00:00Z", to: "2026-11-30T22:59:59Z"})["A"]
+	if res.Error != nil {
+		t.Fatal(res.Error)
+	}
+	call := lastCall(t, s, "VisitsSummary.get")
+	if call["period"] != "month" || call["date"] != "2026-11-01" {
+		t.Errorf("period %s date %s, want month 2026-11-01", call["period"], call["date"])
+	}
+	if v := floatAt(t, fieldByName(t, res.Frames[0], "nb_uniq_visitors"), 0); v == nil || *v != 25 {
+		t.Errorf("nb_uniq_visitors = %v", v)
+	}
+
+	res = runQueries(t, ds, tq{refID: "B", queryType: "summary", model: map[string]any{"siteId": "1"},
+		from: "2026-10-31T23:00:00Z", to: "2026-11-20T10:00:00Z"})["B"]
+	if res.Error != nil || floatAt(t, fieldByName(t, res.Frames[0], "nb_uniq_visitors"), 0) == nil {
+		t.Errorf("so far: %v", res.Error)
+	}
+}
+
+func TestProcessedMetricsRequestedForDimensionReports(t *testing.T) {
+	s := matomotest.New()
+	defer s.Close()
+	s.OnJSON("SitesManager.getSitesWithAtLeastViewAccess", querySitesJSON)
+	s.OnJSON("Referrers.getReferrerType", `[{"label":"Direct Entry","nb_visits":10,"bounce_rate":0.4}]`)
+	ds := newQueryDS(t, s, `{}`)
+
+	q := tq{queryType: "report", model: map[string]any{"siteId": "1", "module": "Referrers", "action": "getReferrerType",
+		"metrics": []string{"nb_visits", "bounce_rate"}}, from: "2026-11-01T00:00:00Z", to: "2026-11-10T00:00:00Z"}
+	if res := runQueries(t, ds, q)["A"]; res.Error != nil {
+		t.Fatal(res.Error)
+	}
+	if got := lastCall(t, s, "Referrers.getReferrerType")["filter_add_columns_when_show_all_columns"]; got != "0" {
+		t.Errorf("filter_add_columns_when_show_all_columns = %q, want 0", got)
+	}
+
+	q.model["metrics"] = []string{}
+	q.from = "2026-11-02T00:00:00Z"
+	runQueries(t, ds, q)
+	if got, ok := lastCall(t, s, "Referrers.getReferrerType")["filter_add_columns_when_show_all_columns"]; ok {
+		t.Errorf("sent for all metrics: %q", got)
 	}
 }

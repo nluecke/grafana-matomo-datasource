@@ -153,6 +153,23 @@ func EvolutionPeriod(r DateRange, interval time.Duration, maxPoints int64) (p Pe
 	return p, fine
 }
 
+// SummaryPeriodOf is SummaryPeriod for ranges that may end today. A range from the first
+// day of a calendar week or month up to today is exactly Matomo's current week or month
+// (Grafana's "This week", "This month" and "… so far"); that period has unique visitors.
+func SummaryPeriodOf(r DateRange, today Date) (p Period, date string) {
+	if r.End == today && r.Start != r.End {
+		weekStart := r.Start.weekday() == time.Monday && r.Days() <= 7
+		monthStart := r.Start.Day == 1 && r.Start.Month == r.End.Month && r.Start.Year == r.End.Year
+		switch {
+		case weekStart:
+			return PeriodWeek, r.Start.String()
+		case monthStart:
+			return PeriodMonth, r.Start.String()
+		}
+	}
+	return SummaryPeriod(r)
+}
+
 // SummaryPeriod returns period/date for one total over the range. A range that is exactly
 // a day, a calendar week (Monday–Sunday, as Matomo counts) or a calendar month uses that
 // period, because Matomo computes unique visitors for day/week/month but not for range or

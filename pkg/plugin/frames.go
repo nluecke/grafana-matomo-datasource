@@ -358,6 +358,14 @@ func evolutionRowFrames(name string, points []periodPoint, metrics []string, lim
 			}
 			f := metricField(m, currency, vals)
 			f.Labels = data.Labels{"label": s.label}
+			// Legend: "Germany" for one metric, "nb_visits Germany" for several. Grafana
+			// would show "nb_visits Germany" in both cases.
+			if len(metrics) == 1 {
+				if f.Config == nil {
+					f.Config = &data.FieldConfig{}
+				}
+				f.Config.DisplayNameFromDS = s.label
+			}
 			fields = append(fields, f)
 		}
 		frames = append(frames, data.NewFrame(name, fields...))
