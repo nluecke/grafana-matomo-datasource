@@ -181,6 +181,40 @@ describe('QueryEditor', () => {
   });
 });
 
+describe('QueryEditor for visits and annotations', () => {
+  it('offers visit columns, no metrics and warns about personal data', async () => {
+    const { onChange } = await setup({ queryType: 'visits', columns: ['deviceType', 'visitIp', 'city'] });
+    expect(screen.queryByRole('combobox', { name: 'Report' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('listbox', { name: 'Metrics' })).not.toBeInTheDocument();
+    expect(optionLabels('Columns')).toContain('Entry page');
+    expect(screen.getByText(/IP address, City identify or locate/)).toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByRole('listbox', { name: 'Columns' }), ['country']);
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ columns: ['country'] }));
+  });
+
+  it('has no personal data warning for the default columns', async () => {
+    await setup({ queryType: 'visits' });
+    expect(screen.queryByText(/identify or locate/)).not.toBeInTheDocument();
+  });
+
+  it('resets the limit when the query type changes', async () => {
+    const { onChange } = await setup({ queryType: 'report', limit: 500 });
+    await userEvent.click(screen.getByRole('radio', { name: 'Visits' }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ queryType: 'visits', limit: undefined }));
+  });
+
+  it('shows only site and "starred only" for annotations', async () => {
+    const { onChange } = await setup({ queryType: 'annotations' });
+    expect(screen.queryByRole('radio', { name: 'Summary' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Segment' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('listbox', { name: 'Metrics' })).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Site' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('switch', { name: 'Starred only' }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ starredOnly: true }));
+  });
+});
+
 describe('isNonAdditive', () => {
   it.each([
     ['nb_visits', false],

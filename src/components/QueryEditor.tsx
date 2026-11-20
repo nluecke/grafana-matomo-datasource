@@ -20,13 +20,16 @@ import {
   DEFAULT_LIVE_MINUTES,
   DEFAULT_QUERY,
   DEFAULT_REPORT_LIMIT,
+  DEFAULT_VISITS_LIMIT,
   EvolutionPeriod,
+  MAX_VISITS_LIMIT,
   MatomoDataSourceOptions,
   MatomoQuery,
   QueryType,
   ReportOption,
   SegmentsResponse,
   SiteOption,
+  VISIT_COLUMNS,
 } from '../types';
 
 type Props = QueryEditorProps<DataSource, MatomoQuery, MatomoDataSourceOptions>;
@@ -38,7 +41,17 @@ const QUERY_TYPES: Array<{ label: string; value: QueryType; description: string 
   { label: 'Evolution', value: 'evolution', description: 'Metrics per day, week or month as time series' },
   { label: 'Report', value: 'report', description: 'Table of a report with dimension (pages, countries, …)' },
   { label: 'Live', value: 'live', description: 'Visits and actions of the last minutes' },
+  { label: 'Visits', value: 'visits', description: 'Visit log of the time range as a table' },
 ];
+
+const VISIT_COLUMN_OPTIONS: Array<ComboboxOption<string>> = VISIT_COLUMNS.map((c) => ({
+  label: c.name,
+  value: c.id,
+  group: c.personal ? 'Personal data' : c.actions ? 'Pages (slower)' : c.default ? 'Default' : 'More',
+  description: c.personal ? 'Identifies or locates a visitor' : undefined,
+}));
+
+const PERSONAL_COLUMNS = new Set(VISIT_COLUMNS.filter((c) => c.personal).map((c) => c.id));
 
 const PERIODS: Array<{ label: string; value: EvolutionPeriod }> = [
   { label: 'Auto', value: 'auto' },
@@ -203,16 +216,21 @@ export function QueryEditor({ query, onChange, onRunQuery, datasource }: Props) 
   const hasUniques = metrics.some((m) => UNIQUE_METRICS.includes(m)) || (metrics.length === 0 && queryType !== 'live');
   const nonAdditive = metrics.filter(isNonAdditive);
   const reportTypes: QueryType[] = ['summary', 'evolution', 'report'];
+  const columns = query.columns ?? [];
+  const personal = columns.filter((c) => PERSONAL_COLUMNS.has(c));
 
   return (
     <Stack direction="column" gap={1}>
-      <InlineField label="Query type" labelWidth={LABEL_WIDTH}>
-        <RadioButtonGroup<QueryType>
-          options={QUERY_TYPES}
-          value={queryType}
-          onChange={(v) => update({ queryType: v })}
-        />
-      </InlineField>
+      {queryType !== 'annotations' && (
+        <InlineField label="Query type" labelWidth={LABEL_WIDTH}>
+          <RadioButtonGroup<QueryType>
+            options={QUERY_TYPES}
+            value={queryType}
+            // Rows, series and visits limits mean different things; start with the default.
+            onChange={(v) => update({ queryType: v, limit: undefined })}
+          />
+        </InlineField>
+      )}
 
       <InlineField label="Site" labelWidth={LABEL_WIDTH} tooltip="Matomo site, or a dashboard variable">
         <Combobox<string>
@@ -251,45 +269,102 @@ export function QueryEditor({ query, onChange, onRunQuery, datasource }: Props) 
         </InlineField>
       )}
 
-      <InlineField label="Metrics" labelWidth={LABEL_WIDTH} tooltip="Empty = all metrics of the report">
-        <MultiCombobox<string>
-          width="auto"
-          minWidth={40}
-          maxWidth={100}
-          aria-label="Metrics"
-          options={metricOptions}
-          value={metrics}
-          placeholder="All metrics"
-          onChange={(opts) => {
-            if (opts) {
-              update({ metrics: opts.map((o) => o.value) });
-            }
-          }}
-        />
-      </InlineField>
+      {(reportTypes.includes(queryType) || queryType === 'live') && (
+        <InlineField label="Metrics" labelWidth={LABEL_WIDTH} tooltip="Empty = all metrics of the report">
+          <MultiCombobox<string>
+            width="auto"
+            minWidth={40}
+            maxWidth={100}
+            aria-label="Metrics"
+            options={metricOptions}
+            value={metrics}
+            placeholder="All metrics"
+            onChange={(opts) => {
+              if (opts) {
+                update({ metrics: opts.map((o) => o.value) });
+              }
+            }}
+          />
+        </InlineField>
+      )}
 
-      <InlineField
-        label="Segment"
-        labelWidth={LABEL_WIDTH}
-        tooltip="Saved segment or a Matomo segment definition, e.g. deviceType==smartphone;countryCode==de. Variables are URL-encoded."
-      >
-        <Combobox<string>
-          aria-label="Segment"
-          width={60}
-          options={segmentOptions}
-          value={query.segment || null}
-          createCustomValue
-          isClearable
-          placeholder="All visits"
-          onChange={(opt) => {
-            // undefined: Enter without a matching option (Grafana 13.3) – keep the value;
-            // null: cleared by the user.
-            if (opt !== undefined) {
-              update({ segment: opt?.value ?? '' });
-            }
-          }}
-        />
-      </InlineField>
+      {queryType === 'visits' && (
+        <>
+          <InlineField
+            label="Columns"
+            labelWidth={LABEL_WIDTH}
+            tooltip="Empty = default columns without personal data. Page columns need the page views of each visit and are slower."
+          >
+            <MultiCombobox<string>
+              width="auto"
+              minWidth={40}
+              maxWidth={100}
+              aria-label="Columns"
+              options={VISIT_COLUMN_OPTIONS}
+              value={columns}
+              placeholder="Default columns"
+              onChange={(opts) => {
+                if (opts) {
+                  update({ columns: opts.map((o) => o.value) });
+                }
+              }}
+            />
+          </InlineField>
+          <InlineField
+            label="Visits"
+            labelWidth={LABEL_WIDTH}
+            tooltip={`Most recent visits of the time range (max ${MAX_VISITS_LIMIT}); large values are slow on big sites and Matomo Cloud`}
+          >
+            <Input
+              key="visits-limit"
+              type="number"
+              width={10}
+              min={1}
+              max={MAX_VISITS_LIMIT}
+              defaultValue={query.limit ?? DEFAULT_VISITS_LIMIT}
+              onBlur={(e) => {
+                const n = parseInt(e.currentTarget.value, 10);
+                update({ limit: Number.isFinite(n) && n > 0 ? Math.min(n, MAX_VISITS_LIMIT) : undefined });
+              }}
+            />
+          </InlineField>
+        </>
+      )}
+
+      {queryType === 'annotations' && (
+        <InlineField label="Starred only" labelWidth={LABEL_WIDTH} tooltip="Only annotations starred in Matomo">
+          <InlineSwitch
+            aria-label="Starred only"
+            value={!!query.starredOnly}
+            onChange={(e) => update({ starredOnly: e.currentTarget.checked })}
+          />
+        </InlineField>
+      )}
+
+      {queryType !== 'annotations' && (
+        <InlineField
+          label="Segment"
+          labelWidth={LABEL_WIDTH}
+          tooltip="Saved segment or a Matomo segment definition, e.g. deviceType==smartphone;countryCode==de. Variables are URL-encoded."
+        >
+          <Combobox<string>
+            aria-label="Segment"
+            width={60}
+            options={segmentOptions}
+            value={query.segment || null}
+            createCustomValue
+            isClearable
+            placeholder="All visits"
+            onChange={(opt) => {
+              // undefined: Enter without a matching option (Grafana 13.3) – keep the value;
+              // null: cleared by the user.
+              if (opt !== undefined) {
+                update({ segment: opt?.value ?? '' });
+              }
+            }}
+          />
+        </InlineField>
+      )}
 
       {(queryType === 'report' || queryType === 'evolution') && (
         <Stack direction="row" gap={1}>
@@ -303,6 +378,7 @@ export function QueryEditor({ query, onChange, onRunQuery, datasource }: Props) 
             }
           >
             <Input
+              key={queryType}
               type="number"
               width={10}
               min={1}
@@ -355,6 +431,12 @@ export function QueryEditor({ query, onChange, onRunQuery, datasource }: Props) 
           {nonAdditive.join(', ')}: values per period. Do not add them up across periods; use the Summary query type for
           totals of the time range.
         </Text>
+      )}
+      {personal.length > 0 && (
+        <Alert severity="warning" title="Personal data">
+          {personal.map((c) => VISIT_COLUMNS.find((v) => v.id === c)?.name ?? c).join(', ')} identify or locate
+          visitors. Show them only where this is allowed (e.g. GDPR) and the dashboard is not shared widely.
+        </Alert>
       )}
       {error && (
         <Alert severity="error" title="Matomo">

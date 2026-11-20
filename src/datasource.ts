@@ -49,6 +49,12 @@ export class DataSource extends DataSourceWithBackend<MatomoQuery, MatomoDataSou
     super(instanceSettings);
     this.defaultSiteId = instanceSettings.jsonData.defaultSiteId;
     this.variables = new MatomoVariableSupport(this);
+    // Matomo annotations as Grafana annotations; the query editor shows site and
+    // "starred only" for this query type.
+    this.annotations = {
+      getDefaultQuery: () => ({ queryType: 'annotations' }),
+      prepareQuery: (anno) => ({ ...anno.target, refId: anno.target?.refId ?? 'Anno', queryType: 'annotations' }),
+    };
   }
 
   getDefaultQuery(_: CoreApp): Partial<MatomoQuery> {
