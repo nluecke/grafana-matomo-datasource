@@ -122,14 +122,14 @@ func TestBulkSendsIdenticalCallsOnce(t *testing.T) {
 	s := matomotest.New()
 	defer s.Close()
 	s.OnJSON("SitesManager.getSitesWithAtLeastViewAccess", querySitesJSON)
-	s.OnJSON("VisitsSummary.get", `{"nb_visits":10,"bounce_rate":0.5}`)
+	s.OnJSON("VisitsSummary.get", `{"nb_visits":10,"nb_actions":25}`)
 	s.OnJSON("Live.getCounters", `[{"visits":2}]`)
 	ds := newQueryDS(t, s, `{}`)
 
 	a := bulkQueries[0]
 	b := a
 	b.refID = "B"
-	b.model = map[string]any{"siteId": "1", "metrics": []string{"bounce_rate"}}
+	b.model = map[string]any{"siteId": "1", "metrics": []string{"nb_actions"}}
 	res := runQueries(t, ds, a, b, bulkQueries[2])
 	if res["A"].Error != nil || res["B"].Error != nil {
 		t.Fatal(res["A"].Error, res["B"].Error)
@@ -137,7 +137,7 @@ func TestBulkSendsIdenticalCallsOnce(t *testing.T) {
 	if n := len(s.BulkItems()); n != 2 {
 		t.Errorf("bulk items = %d, want 2", n)
 	}
-	if got := len(res["B"].Frames[0].Fields); got != 1 || !strings.Contains(res["B"].Frames[0].Fields[0].Name, "bounce_rate") {
+	if got := len(res["B"].Frames[0].Fields); got != 1 || !strings.Contains(res["B"].Frames[0].Fields[0].Name, "nb_actions") {
 		t.Errorf("B fields = %v", res["B"].Frames[0].Fields)
 	}
 }

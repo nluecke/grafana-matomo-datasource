@@ -43,6 +43,7 @@ func TestIntegrationQueries(t *testing.T) {
 		{"evolution countries top 5", "evolution", `{"module":"UserCountry","action":"getCountry","metrics":["nb_visits"],"limit":5}`, last30},
 		{"report pages flat 30d", "report", `{"module":"Actions","action":"getPageUrls","flat":true,"limit":10,"metrics":["nb_hits","nb_visits"]}`, last30},
 		{"report goal 30d", "summary", `{"module":"Goals","action":"get","parameters":{"idGoal":1}}`, last30},
+		{"report channels bounce 30d", "report", `{"module":"Referrers","action":"getReferrerType","metrics":["nb_visits","bounce_rate","avg_time_on_site"]}`, last30},
 		{"live 30 min", "live", `{"lastMinutes":30}`, last30},
 		{"visits 30d (20)", "visits", `{"limit":20}`, last30},
 		{"visits 30d entry pages", "visits", `{"limit":20,"columns":["entryPageUrl","exitPageUrl"]}`, last30},

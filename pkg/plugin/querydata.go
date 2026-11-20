@@ -27,6 +27,9 @@ const (
 	// liveTTL is the minimum cache time for real-time counters; Matomo Cloud limits raw
 	// data queries to 8 concurrent requests per account.
 	liveTTL = 30 * time.Second
+	// shortRangeDays: evolution ranges up to this many days get a notice about Matomo's
+	// daily resolution.
+	shortRangeDays = 3
 	// maxParallelQueries bounds concurrent queries of one request.
 	maxParallelQueries = 4
 )
@@ -134,7 +137,7 @@ func (d *Datasource) prepare(ctx context.Context, dq backend.DataQuery) (*plan, 
 			f.AppendNotices(data.Notice{Severity: data.NoticeSeverityInfo, Text: "The time range lies in the future; Matomo has no data for it."})
 			return nil, &backend.DataResponse{Frames: data.Frames{f}}
 		}
-		rc := reportCall{q: q, siteID: siteID, site: site, loc: loc, r: r}
+		rc := reportCall{q: q, siteID: siteID, site: site, loc: loc, r: r, today: DateOf(d.now(), loc)}
 		switch q.QueryType {
 		case QueryTypeSummary:
 			p = d.planSummary(rc)
@@ -226,6 +229,7 @@ type reportCall struct {
 	site   matomo.Site
 	loc    *time.Location
 	r      DateRange
+	today  Date
 }
 
 func (rc reportCall) method() string { return rc.q.Module + "." + rc.q.Action }
@@ -237,6 +241,13 @@ func (rc reportCall) params(period Period, date string) url.Values {
 	p.Set("date", date)
 	if s := strings.TrimSpace(rc.q.Segment); s != "" {
 		p.Set("segment", s)
+	}
+	if needsGenericProcessedMetrics(rc.q.Metrics) {
+		// Reports with a dimension (referrers, countries, devices, …) only return these
+		// processed metrics when asked for (DataTablePostProcessor, AddColumnsProcessedMetrics).
+		// 0 keeps rows without visits. Not sent for "all metrics": it would add the four
+		// columns to reports where they mean nothing (e.g. page URLs).
+		p.Set("filter_add_columns_when_show_all_columns", "0")
 	}
 	keys := make([]string, 0, len(rc.q.Parameters))
 	for k := range rc.q.Parameters {
@@ -250,8 +261,22 @@ func (rc reportCall) params(period Period, date string) url.Values {
 	return p
 }
 
+// genericProcessedMetrics are computed by Matomo's AddColumnsProcessedMetrics filter.
+var genericProcessedMetrics = map[string]bool{
+	"bounce_rate": true, "conversion_rate": true, "nb_actions_per_visit": true, "avg_time_on_site": true,
+}
+
+func needsGenericProcessedMetrics(metrics []string) bool {
+	for _, m := range metrics {
+		if genericProcessedMetrics[m] {
+			return true
+		}
+	}
+	return false
+}
+
 func (d *Datasource) planSummary(rc reportCall) *plan {
-	period, date := SummaryPeriod(rc.r)
+	period, date := SummaryPeriodOf(rc.r, rc.today)
 	return &plan{method: rc.method(), params: rc.params(period, date), ttl: d.ttl(rc.r, rc.loc), bulk: true,
 		build: func(body []byte) (data.Frames, error) {
 			if jsonKind(body) != '{' {
@@ -273,7 +298,7 @@ func (d *Datasource) planSummary(rc reportCall) *plan {
 }
 
 func (d *Datasource) planReport(rc reportCall) *plan {
-	period, date := SummaryPeriod(rc.r)
+	period, date := SummaryPeriodOf(rc.r, rc.today)
 	p := rc.params(period, date)
 	p.Set("filter_limit", strconv.Itoa(rc.q.Limit))
 	if rc.q.Flat {
@@ -356,9 +381,12 @@ func evolutionFrames(rc reportCall, body []byte, fine bool) (data.Frames, error)
 	metrics := metricColumns(rc.q.Metrics, objs...)
 
 	var notices []data.Notice
-	if fine {
+	// Grafana nearly always asks for less than a day; only worth a word when the range has
+	// just a few days and the panel shows only a few points.
+	if fine && rc.r.Days() <= shortRangeDays {
 		notices = append(notices, data.Notice{Severity: data.NoticeSeverityInfo,
-			Text: "Matomo reports by day at the finest; the panel interval is shorter than a day."})
+			Text: "Matomo reports by day at the finest, so a range of a few days has only a few points. " +
+				"For visits per hour use the report \"Visits per hour in the site's timezone\" with the query type Report."})
 	}
 	if len(objs) == 0 {
 		notices = append(notices, noDataNotice())
@@ -421,8 +449,9 @@ func dropUniques(metrics []string, period Period, notices []data.Notice) ([]stri
 	}
 	if len(dropped) > 0 {
 		notices = append(notices, data.Notice{Severity: data.NoticeSeverityInfo, Text: fmt.Sprintf(
-			"%s omitted: Matomo computes unique counts only for a single day, calendar week or calendar month "+
-				"(the time range is %s). Unique counts of shorter periods cannot be added up.",
+			"%s omitted for a time range of type %s: Matomo computes unique counts only for a single day, "+
+				"a calendar week or a calendar month (also Grafana's \"This week\" and \"This month\"). "+
+				"Unique counts of shorter periods cannot be added up.",
 			strings.Join(dropped, ", "), period)})
 	}
 	return kept, notices

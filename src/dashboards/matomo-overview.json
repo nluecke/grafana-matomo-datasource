@@ -1,0 +1,2397 @@
+{
+  "uid": "matomo-overview",
+  "title": "Matomo Overview",
+  "description": "Visitors, acquisition, behaviour, goals and real-time data of a Matomo site.",
+  "tags": ["matomo", "web analytics"],
+  "editable": true,
+  "graphTooltip": 1,
+  "time": {
+    "from": "now/M",
+    "to": "now/M"
+  },
+  "refresh": "",
+  "schemaVersion": 41,
+  "version": 1,
+  "links": [],
+  "annotations": {
+    "list": [
+      {
+        "name": "Matomo annotations",
+        "enable": true,
+        "iconColor": "purple",
+        "datasource": {
+          "type": "nluecke-matomo-datasource",
+          "uid": "${datasource}"
+        },
+        "target": {
+          "refId": "Anno",
+          "queryType": "annotations",
+          "siteId": "$site"
+        }
+      }
+    ]
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "label": "Matomo",
+        "type": "datasource",
+        "query": "nluecke-matomo-datasource",
+        "current": {},
+        "hide": 0,
+        "refresh": 1
+      },
+      {
+        "name": "site",
+        "label": "Site",
+        "type": "query",
+        "datasource": {
+          "type": "nluecke-matomo-datasource",
+          "uid": "${datasource}"
+        },
+        "query": {
+          "refId": "site",
+          "type": "sites"
+        },
+        "definition": "Sites",
+        "current": {},
+        "refresh": 1,
+        "sort": 0,
+        "hide": 0
+      },
+      {
+        "name": "matomo_url",
+        "label": "Matomo URL",
+        "type": "textbox",
+        "query": "",
+        "current": {},
+        "hide": 0,
+        "description": "Root URL of Matomo (e.g. https://example.matomo.cloud/) for the panel links."
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "row",
+      "id": 1,
+      "title": "Visitors",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "panels": []
+    },
+    {
+      "type": "stat",
+      "id": 2,
+      "title": "Visits",
+      "description": "",
+      "datasource": {
+        "type": "nluecke-matomo-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nluecke-matomo-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "summary",
+          "siteId": "$site",
+          "module": "VisitsSummary",
+          "action": "get",
+          "reportId": "VisitsSummary_get",
+          "metrics": ["nb_visits"]
+        }
+      ],
+      "links": [
+        {
+          "title": "Open in Matomo",
+          "url": "${matomo_url}index.php?module=CoreHome&action=index&idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}#?idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}&category=General_Visitors&subcategory=General_Overview",
+          "targetBlank": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "id": 3,
+      "title": "Unique visitors",
+      "description": "Matomo computes unique visitors for a day, a calendar week or a calendar month only, e.g. Today, This week, This month or Last month. For other time ranges the tile stays empty.",
+      "datasource": {
+        "type": "nluecke-matomo-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nluecke-matomo-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "summary",
+          "siteId": "$site",
+          "module": "VisitsSummary",
+          "action": "get",
+          "reportId": "VisitsSummary_get",
+          "metrics": ["nb_uniq_visitors"]
+        }
+      ],
+      "links": [
+        {
+          "title": "Open in Matomo",
+          "url": "${matomo_url}index.php?module=CoreHome&action=index&idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}#?idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}&category=General_Visitors&subcategory=General_Overview",
+          "targetBlank": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "Day, week or month only"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "id": 4,
+      "title": "Actions per visit",
+      "description": "",
+      "datasource": {
+        "type": "nluecke-matomo-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 8,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nluecke-matomo-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "summary",
+          "siteId": "$site",
+          "module": "VisitsSummary",
+          "action": "get",
+          "reportId": "VisitsSummary_get",
+          "metrics": ["nb_actions_per_visit"]
+        }
+      ],
+      "links": [
+        {
+          "title": "Open in Matomo",
+          "url": "${matomo_url}index.php?module=CoreHome&action=index&idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}#?idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}&category=General_Visitors&subcategory=General_Overview",
+          "targetBlank": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "id": 5,
+      "title": "Avg. visit duration",
+      "description": "",
+      "datasource": {
+        "type": "nluecke-matomo-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nluecke-matomo-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "summary",
+          "siteId": "$site",
+          "module": "VisitsSummary",
+          "action": "get",
+          "reportId": "VisitsSummary_get",
+          "metrics": ["avg_time_on_site"]
+        }
+      ],
+      "links": [
+        {
+          "title": "Open in Matomo",
+          "url": "${matomo_url}index.php?module=CoreHome&action=index&idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}#?idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}&category=General_Visitors&subcategory=General_Overview",
+          "targetBlank": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "id": 6,
+      "title": "Bounce rate",
+      "description": "",
+      "datasource": {
+        "type": "nluecke-matomo-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nluecke-matomo-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "summary",
+          "siteId": "$site",
+          "module": "VisitsSummary",
+          "action": "get",
+          "reportId": "VisitsSummary_get",
+          "metrics": ["bounce_rate"]
+        }
+      ],
+      "links": [
+        {
+          "title": "Open in Matomo",
+          "url": "${matomo_url}index.php?module=CoreHome&action=index&idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}#?idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}&category=General_Visitors&subcategory=General_Overview",
+          "targetBlank": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percentunit",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "id": 7,
+      "title": "Live: visits (30 min)",
+      "description": "Red when no visit was tracked in the last 30 minutes: a hint that tracking is broken. Good for an alert rule.",
+      "datasource": {
+        "type": "nluecke-matomo-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nluecke-matomo-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "live",
+          "siteId": "$site",
+          "lastMinutes": 30,
+          "metrics": ["visits"]
+        }
+      ],
+      "links": [
+        {
+          "title": "Open in Matomo",
+          "url": "${matomo_url}index.php?module=CoreHome&action=index&idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}#?idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}&category=General_Visitors&subcategory=General_RealTime",
+          "targetBlank": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "id": 8,
+      "title": "Visits and unique visitors",
+      "description": "Per day, week or month depending on the time range. Unique visitors are per period and must not be added up.",
+      "datasource": {
+        "type": "nluecke-matomo-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 16,
+        "x": 0,
+        "y": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nluecke-matomo-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "evolution",
+          "siteId": "$site",
+          "module": "VisitsSummary",
+          "action": "get",
+          "reportId": "VisitsSummary_get",
+          "metrics": ["nb_visits", "nb_uniq_visitors"]
+        }
+      ],
+      "links": [
+        {
+          "title": "Open in Matomo",
+          "url": "${matomo_url}index.php?module=CoreHome&action=index&idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}#?idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}&category=General_Visitors&subcategory=General_Overview",
+          "targetBlank": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "spanNulls": false,
+            "showPoints": "auto",
+            "axisSoftMin": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nb_visits"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Visits"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nb_uniq_visitors"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Unique visitors"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "id": 9,
+      "title": "Bounce rate and actions per visit",
+      "description": "",
+      "datasource": {
+        "type": "nluecke-matomo-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nluecke-matomo-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "evolution",
+          "siteId": "$site",
+          "module": "VisitsSummary",
+          "action": "get",
+          "reportId": "VisitsSummary_get",
+          "metrics": ["bounce_rate", "nb_actions_per_visit"]
+        }
+      ],
+      "links": [
+        {
+          "title": "Open in Matomo",
+          "url": "${matomo_url}index.php?module=CoreHome&action=index&idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}#?idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}&category=General_Visitors&subcategory=General_Overview",
+          "targetBlank": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "spanNulls": false,
+            "showPoints": "auto",
+            "axisSoftMin": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bounce_rate"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Bounce rate"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nb_actions_per_visit"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Actions per visit"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bounce_rate"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nb_actions_per_visit"
+            },
+            "properties": [
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "row",
+      "id": 10,
+      "title": "Acquisition",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 13
+      },
+      "panels": []
+    },
+    {
+      "type": "table",
+      "id": 11,
+      "title": "Channels",
+      "description": "",
+      "datasource": {
+        "type": "nluecke-matomo-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 14
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nluecke-matomo-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "report",
+          "siteId": "$site",
+          "module": "Referrers",
+          "action": "getReferrerType",
+          "reportId": "Referrers_getReferrerType",
+          "metrics": ["nb_visits", "nb_actions", "bounce_rate", "nb_conversions"],
+          "limit": 10
+        }
+      ],
+      "links": [
+        {
+          "title": "Open in Matomo",
+          "url": "${matomo_url}index.php?module=CoreHome&action=index&idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}#?idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}&category=Referrers_Referrers&subcategory=Referrers_WidgetGetAll",
+          "targetBlank": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "label"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Channel"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nb_visits"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nb_visits"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Visits"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nb_actions"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Actions"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bounce_rate"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Bounce rate"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nb_conversions"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Conversions"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "id": 12,
+      "title": "Visits by channel",
+      "description": "",
+      "datasource": {
+        "type": "nluecke-matomo-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 16,
+        "x": 8,
+        "y": 14
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nluecke-matomo-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "evolution",
+          "siteId": "$site",
+          "module": "Referrers",
+          "action": "getReferrerType",
+          "reportId": "Referrers_getReferrerType",
+          "metrics": ["nb_visits"],
+          "limit": 5
+        }
+      ],
+      "links": [
+        {
+          "title": "Open in Matomo",
+          "url": "${matomo_url}index.php?module=CoreHome&action=index&idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}#?idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}&category=Referrers_Referrers&subcategory=General_Overview",
+          "targetBlank": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 2,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "spanNulls": false,
+            "showPoints": "auto",
+            "axisSoftMin": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "table",
+      "id": 13,
+      "title": "Websites",
+      "description": "",
+      "datasource": {
+        "type": "nluecke-matomo-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 22
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nluecke-matomo-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "report",
+          "siteId": "$site",
+          "module": "Referrers",
+          "action": "getWebsites",
+          "reportId": "Referrers_getWebsites",
+          "metrics": ["nb_visits", "nb_actions"],
+          "limit": 10
+        }
+      ],
+      "links": [
+        {
+          "title": "Open in Matomo",
+          "url": "${matomo_url}index.php?module=CoreHome&action=index&idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}#?idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}&category=Referrers_Referrers&subcategory=Referrers_SubmenuWebsitesOnly",
+          "targetBlank": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "label"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Website"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nb_visits"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nb_visits"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Visits"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nb_actions"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Actions"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "type": "table",
+      "id": 14,
+      "title": "Campaigns",
+      "description": "",
+      "datasource": {
+        "type": "nluecke-matomo-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 22
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nluecke-matomo-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "report",
+          "siteId": "$site",
+          "module": "Referrers",
+          "action": "getCampaigns",
+          "reportId": "Referrers_getCampaigns",
+          "metrics": ["nb_visits", "nb_conversions", "revenue"],
+          "limit": 10
+        }
+      ],
+      "links": [
+        {
+          "title": "Open in Matomo",
+          "url": "${matomo_url}index.php?module=CoreHome&action=index&idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}#?idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}&category=Referrers_Referrers&subcategory=Referrers_Campaigns",
+          "targetBlank": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "label"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Campaign"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nb_visits"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nb_visits"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Visits"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nb_conversions"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Conversions"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "revenue"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Revenue"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "type": "row",
+      "id": 15,
+      "title": "Behaviour",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 30
+      },
+      "panels": []
+    },
+    {
+      "type": "table",
+      "id": 16,
+      "title": "Top pages",
+      "description": "",
+      "datasource": {
+        "type": "nluecke-matomo-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 31
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nluecke-matomo-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "report",
+          "siteId": "$site",
+          "module": "Actions",
+          "action": "getPageUrls",
+          "reportId": "Actions_getPageUrls",
+          "flat": true,
+          "metrics": ["nb_hits", "nb_visits", "avg_time_on_page", "bounce_rate", "exit_rate"],
+          "limit": 15
+        }
+      ],
+      "links": [
+        {
+          "title": "Open in Matomo",
+          "url": "${matomo_url}index.php?module=CoreHome&action=index&idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}#?idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}&category=General_Actions&subcategory=General_Pages",
+          "targetBlank": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "label"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Page"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nb_hits"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nb_hits"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Pageviews"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nb_visits"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Visits"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "avg_time_on_page"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Avg. time"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bounce_rate"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Bounce rate"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "exit_rate"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Exit rate"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "type": "table",
+      "id": 17,
+      "title": "Entry pages",
+      "description": "",
+      "datasource": {
+        "type": "nluecke-matomo-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 31
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nluecke-matomo-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "report",
+          "siteId": "$site",
+          "module": "Actions",
+          "action": "getEntryPageUrls",
+          "reportId": "Actions_getEntryPageUrls",
+          "flat": true,
+          "metrics": ["entry_nb_visits", "entry_bounce_count", "bounce_rate"],
+          "limit": 15
+        }
+      ],
+      "links": [
+        {
+          "title": "Open in Matomo",
+          "url": "${matomo_url}index.php?module=CoreHome&action=index&idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}#?idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}&category=General_Actions&subcategory=Actions_SubmenuPagesEntry",
+          "targetBlank": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "label"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Page"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "entry_nb_visits"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "entry_nb_visits"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Entrances"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "entry_bounce_count"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Bounces"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bounce_rate"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Bounce rate"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "type": "row",
+      "id": 18,
+      "title": "Audience",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 41
+      },
+      "panels": []
+    },
+    {
+      "transformations": [
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "exclude",
+            "match": "any",
+            "filters": [
+              {
+                "fieldName": "nb_visits",
+                "config": {
+                  "id": "lowerOrEqual",
+                  "options": {
+                    "value": 0
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "type": "piechart",
+      "id": 19,
+      "title": "Device type",
+      "description": "",
+      "datasource": {
+        "type": "nluecke-matomo-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 42
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nluecke-matomo-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "report",
+          "siteId": "$site",
+          "module": "DevicesDetection",
+          "action": "getType",
+          "reportId": "DevicesDetection_getType",
+          "metrics": ["nb_visits"],
+          "limit": 10
+        }
+      ],
+      "links": [
+        {
+          "title": "Open in Matomo",
+          "url": "${matomo_url}index.php?module=CoreHome&action=index&idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}#?idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}&category=General_Visitors&subcategory=DevicesDetection_Devices",
+          "targetBlank": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "pieType": "donut",
+        "displayLabels": ["percent"],
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "values": ["value", "percent"]
+        },
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "/^nb_visits$/",
+          "values": true
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "type": "table",
+      "id": 20,
+      "title": "Countries",
+      "description": "",
+      "datasource": {
+        "type": "nluecke-matomo-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 42
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nluecke-matomo-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "report",
+          "siteId": "$site",
+          "module": "UserCountry",
+          "action": "getCountry",
+          "reportId": "UserCountry_getCountry",
+          "metrics": ["nb_visits", "nb_conversions"],
+          "limit": 10
+        }
+      ],
+      "links": [
+        {
+          "title": "Open in Matomo",
+          "url": "${matomo_url}index.php?module=CoreHome&action=index&idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}#?idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}&category=General_Visitors&subcategory=UserCountry_SubmenuLocations",
+          "targetBlank": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "label"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Country"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nb_visits"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nb_visits"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Visits"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nb_conversions"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Conversions"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "type": "table",
+      "id": 21,
+      "title": "Browsers",
+      "description": "",
+      "datasource": {
+        "type": "nluecke-matomo-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 42
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nluecke-matomo-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "report",
+          "siteId": "$site",
+          "module": "DevicesDetection",
+          "action": "getBrowsers",
+          "reportId": "DevicesDetection_getBrowsers",
+          "metrics": ["nb_visits"],
+          "limit": 10
+        }
+      ],
+      "links": [
+        {
+          "title": "Open in Matomo",
+          "url": "${matomo_url}index.php?module=CoreHome&action=index&idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}#?idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}&category=General_Visitors&subcategory=DevicesDetection_Software",
+          "targetBlank": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "label"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Browser"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nb_visits"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nb_visits"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Visits"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "type": "row",
+      "id": 22,
+      "title": "Goals",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 50
+      },
+      "panels": []
+    },
+    {
+      "type": "stat",
+      "id": 23,
+      "title": "Conversions",
+      "description": "",
+      "datasource": {
+        "type": "nluecke-matomo-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 51
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nluecke-matomo-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "summary",
+          "siteId": "$site",
+          "module": "Goals",
+          "action": "get",
+          "reportId": "Goals_get",
+          "metrics": ["nb_conversions"]
+        }
+      ],
+      "links": [
+        {
+          "title": "Open in Matomo",
+          "url": "${matomo_url}index.php?module=CoreHome&action=index&idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}#?idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}&category=Goals_Goals&subcategory=General_Overview",
+          "targetBlank": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "id": 24,
+      "title": "Conversion rate",
+      "description": "",
+      "datasource": {
+        "type": "nluecke-matomo-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 51
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nluecke-matomo-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "summary",
+          "siteId": "$site",
+          "module": "Goals",
+          "action": "get",
+          "reportId": "Goals_get",
+          "metrics": ["conversion_rate"]
+        }
+      ],
+      "links": [
+        {
+          "title": "Open in Matomo",
+          "url": "${matomo_url}index.php?module=CoreHome&action=index&idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}#?idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}&category=Goals_Goals&subcategory=General_Overview",
+          "targetBlank": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percentunit",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "id": 25,
+      "title": "Revenue",
+      "description": "In the site's currency.",
+      "datasource": {
+        "type": "nluecke-matomo-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 8,
+        "y": 51
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nluecke-matomo-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "summary",
+          "siteId": "$site",
+          "module": "Goals",
+          "action": "get",
+          "reportId": "Goals_get",
+          "metrics": ["revenue"]
+        }
+      ],
+      "links": [
+        {
+          "title": "Open in Matomo",
+          "url": "${matomo_url}index.php?module=CoreHome&action=index&idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}#?idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}&category=Goals_Goals&subcategory=General_Overview",
+          "targetBlank": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "id": 26,
+      "title": "Conversions",
+      "description": "",
+      "datasource": {
+        "type": "nluecke-matomo-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 51
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nluecke-matomo-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "evolution",
+          "siteId": "$site",
+          "module": "Goals",
+          "action": "get",
+          "reportId": "Goals_get",
+          "metrics": ["nb_conversions"]
+        }
+      ],
+      "links": [
+        {
+          "title": "Open in Matomo",
+          "url": "${matomo_url}index.php?module=CoreHome&action=index&idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}#?idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}&category=Goals_Goals&subcategory=General_Overview",
+          "targetBlank": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 2,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "spanNulls": false,
+            "showPoints": "auto",
+            "axisSoftMin": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nb_conversions"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Conversions"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "table",
+      "id": 27,
+      "title": "Conversions by channel",
+      "description": "",
+      "datasource": {
+        "type": "nluecke-matomo-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 55
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nluecke-matomo-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "report",
+          "siteId": "$site",
+          "module": "Referrers",
+          "action": "getReferrerType",
+          "reportId": "Referrers_getReferrerType",
+          "metrics": ["nb_conversions", "revenue"],
+          "limit": 5
+        }
+      ],
+      "links": [
+        {
+          "title": "Open in Matomo",
+          "url": "${matomo_url}index.php?module=CoreHome&action=index&idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}#?idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}&category=Goals_Goals&subcategory=General_Overview",
+          "targetBlank": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "label"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Channel"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nb_conversions"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nb_conversions"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Conversions"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "revenue"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Revenue"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "type": "row",
+      "id": 28,
+      "title": "Real time",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 61
+      },
+      "panels": []
+    },
+    {
+      "type": "stat",
+      "id": 29,
+      "title": "Last 30 minutes",
+      "description": "",
+      "datasource": {
+        "type": "nluecke-matomo-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 62
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nluecke-matomo-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "live",
+          "siteId": "$site",
+          "lastMinutes": 30
+        }
+      ],
+      "links": [
+        {
+          "title": "Open in Matomo",
+          "url": "${matomo_url}index.php?module=CoreHome&action=index&idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}#?idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}&category=General_Visitors&subcategory=Live_VisitorLog",
+          "targetBlank": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "visits"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Visits"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "actions"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Actions"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "visitors"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Visitors"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "visitsConverted"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Converted visits"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value_and_name",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "horizontal"
+      }
+    },
+    {
+      "type": "table",
+      "id": 30,
+      "title": "Recent visits",
+      "description": "The latest visits of the time range, without personal data. Add columns in the query editor.",
+      "datasource": {
+        "type": "nluecke-matomo-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 16,
+        "x": 8,
+        "y": 62
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nluecke-matomo-datasource",
+            "uid": "${datasource}"
+          },
+          "queryType": "visits",
+          "siteId": "$site",
+          "limit": 20
+        }
+      ],
+      "links": [
+        {
+          "title": "Open in Matomo",
+          "url": "${matomo_url}index.php?module=CoreHome&action=index&idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}#?idSite=${site}&period=range&date=${__from:date:YYYY-MM-DD},${__to:date:YYYY-MM-DD}&category=General_Visitors&subcategory=Live_VisitorLog",
+          "targetBlank": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "label"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Label"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    }
+  ]
+}

@@ -423,7 +423,8 @@ export function QueryEditor({ query, onChange, onRunQuery, datasource }: Props) 
       {(queryType === 'summary' || queryType === 'report') && hasUniques && (
         <Text color="secondary" variant="bodySmall">
           Unique visitors and users are only available when the time range is a single day, a calendar week or a
-          calendar month; Matomo does not compute them for other ranges.
+          calendar month (also &ldquo;This week&rdquo; and &ldquo;This month&rdquo; up to today); Matomo does not
+          compute them for other ranges.
         </Text>
       )}
       {queryType === 'evolution' && nonAdditive.length > 0 && (

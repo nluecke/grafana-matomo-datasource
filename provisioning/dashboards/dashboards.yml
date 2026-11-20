@@ -1,0 +1,10 @@
+apiVersion: 1
+
+providers:
+  # Dashboards bundled with the plugin (dist/dashboards), for local development.
+  - name: 'Matomo plugin dashboards'
+    orgId: 1
+    type: file
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/plugins/nluecke-matomo-datasource/dashboards

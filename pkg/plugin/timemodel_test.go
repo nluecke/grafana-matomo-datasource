@@ -172,6 +172,30 @@ func TestSummaryPeriod(t *testing.T) {
 	}
 }
 
+func TestSummaryPeriodToDate(t *testing.T) {
+	today := Date{2026, 11, 20} // a Friday
+	tests := []struct {
+		name     string
+		r        DateRange
+		wantP    Period
+		wantDate string
+	}{
+		{"this month (so far)", DateRange{Date{2026, 11, 1}, today}, PeriodMonth, "2026-11-01"},
+		{"this week (so far)", DateRange{Date{2026, 11, 16}, today}, PeriodWeek, "2026-11-16"},
+		{"week from Sunday", DateRange{Date{2026, 11, 15}, today}, PeriodRange, "2026-11-15,2026-11-20"},
+		{"month to yesterday", DateRange{Date{2026, 11, 1}, Date{2026, 11, 19}}, PeriodRange, "2026-11-01,2026-11-19"},
+		{"from last month", DateRange{Date{2026, 10, 1}, today}, PeriodRange, "2026-10-01,2026-11-20"},
+		{"today", DateRange{today, today}, PeriodDay, "2026-11-20"},
+		{"whole last month", DateRange{Date{2026, 10, 1}, Date{2026, 10, 31}}, PeriodMonth, "2026-10-01"},
+	}
+	for _, tt := range tests {
+		p, date := SummaryPeriodOf(tt.r, today)
+		if p != tt.wantP || date != tt.wantDate {
+			t.Errorf("%s: got %s %s, want %s %s", tt.name, p, date, tt.wantP, tt.wantDate)
+		}
+	}
+}
+
 func TestLoadSiteLocation(t *testing.T) {
 	for _, tz := range []string{"", "UTC", "Europe/Berlin", "UTC+5.5", "UTC-3", "UTC+12.75", "UTC+14"} {
 		if _, err := LoadSiteLocation(tz); err != nil {
