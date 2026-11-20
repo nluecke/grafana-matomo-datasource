@@ -1,17 +1,366 @@
-import React from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { QueryEditorProps } from '@grafana/data';
-import { Alert } from '@grafana/ui';
+import { getTemplateSrv } from '@grafana/runtime';
+import {
+  Alert,
+  Combobox,
+  ComboboxOption,
+  InlineField,
+  InlineSwitch,
+  Input,
+  MultiCombobox,
+  RadioButtonGroup,
+  Stack,
+  Text,
+} from '@grafana/ui';
 
-import { DataSource } from '../datasource';
-import { MatomoDataSourceOptions, MatomoQuery } from '../types';
+import type { DataSource } from '../datasource';
+import {
+  DEFAULT_EVOLUTION_ROWS,
+  DEFAULT_LIVE_MINUTES,
+  DEFAULT_QUERY,
+  DEFAULT_REPORT_LIMIT,
+  EvolutionPeriod,
+  MatomoDataSourceOptions,
+  MatomoQuery,
+  QueryType,
+  ReportOption,
+  SegmentsResponse,
+  SiteOption,
+} from '../types';
 
 type Props = QueryEditorProps<DataSource, MatomoQuery, MatomoDataSourceOptions>;
 
-/** Placeholder until the query types are implemented. */
-export function QueryEditor(_: Props) {
+const LABEL_WIDTH = 14;
+
+const QUERY_TYPES: Array<{ label: string; value: QueryType; description: string }> = [
+  { label: 'Summary', value: 'summary', description: 'Totals of the time range (stat panels, alerting)' },
+  { label: 'Evolution', value: 'evolution', description: 'Metrics per day, week or month as time series' },
+  { label: 'Report', value: 'report', description: 'Table of a report with dimension (pages, countries, …)' },
+  { label: 'Live', value: 'live', description: 'Visits and actions of the last minutes' },
+];
+
+const PERIODS: Array<{ label: string; value: EvolutionPeriod }> = [
+  { label: 'Auto', value: 'auto' },
+  { label: 'Day', value: 'day' },
+  { label: 'Week', value: 'week' },
+  { label: 'Month', value: 'month' },
+];
+
+const LIVE_METRICS: Array<ComboboxOption<string>> = [
+  { label: 'Visits', value: 'visits' },
+  { label: 'Actions', value: 'actions' },
+  { label: 'Visitors', value: 'visitors' },
+  { label: 'Converted visits', value: 'visitsConverted' },
+];
+
+const UNIQUE_METRICS = ['nb_uniq_visitors', 'nb_users'];
+
+/** Ratios, averages and distinct counts: never add them up across periods. */
+export function isNonAdditive(metric: string): boolean {
   return (
-    <Alert severity="info" title="Query editor not available yet">
-      This development build only supports the data source configuration and health check.
-    </Alert>
+    metric.includes('rate') ||
+    metric.startsWith('avg_') ||
+    metric.includes('_per_') ||
+    metric.includes('uniq') ||
+    metric === 'nb_users' ||
+    metric.startsWith('max_')
+  );
+}
+
+function variableOptions(): Array<ComboboxOption<string>> {
+  return getTemplateSrv()
+    .getVariables()
+    .map((v) => ({ label: `$${v.name}`, value: `$${v.name}`, group: 'Variables' }));
+}
+
+interface SiteMeta {
+  reports?: ReportOption[];
+  segments?: SegmentsResponse;
+  error?: string;
+}
+
+function errorText(e: unknown): string {
+  const err = e as { data?: { error?: string; message?: string }; message?: string };
+  return err?.data?.error ?? err?.data?.message ?? err?.message ?? 'Request failed';
+}
+
+export function QueryEditor({ query, onChange, onRunQuery, datasource }: Props) {
+  const queryType: QueryType = query.queryType ?? 'summary';
+  const siteId = datasource.resolveSiteId(query.siteId);
+  // Grafana does not apply getDefaultQuery to every new query (e.g. the first query of a
+  // new panel); the backend then queries VisitsSummary.get, so show that.
+  const reportModule = query.module || DEFAULT_QUERY.module;
+  const reportAction = query.module ? query.action : DEFAULT_QUERY.action;
+  const reportId = query.module ? query.reportId : DEFAULT_QUERY.reportId;
+
+  const [sites, setSites] = useState<SiteOption[]>([]);
+  const [sitesError, setSitesError] = useState<string>();
+  // Metadata per site id; the current site's entry is derived below.
+  const [meta, setMeta] = useState<Record<string, SiteMeta>>({});
+
+  useEffect(() => {
+    datasource
+      .getSites()
+      .then(setSites)
+      .catch((e) => setSitesError(errorText(e)));
+  }, [datasource]);
+
+  // Sites whose metadata was requested; results are stored per site id, so a late
+  // answer for a previously selected site is harmless.
+  const requested = useRef(new Set<string>());
+  useEffect(() => {
+    if (!siteId || requested.current.has(siteId)) {
+      return;
+    }
+    requested.current.add(siteId);
+    const store = (patch: SiteMeta) => setMeta((m) => ({ ...m, [siteId]: { ...m[siteId], ...patch } }));
+    datasource
+      .getReports(siteId)
+      .then((reports) => store({ reports }))
+      .catch((e) => store({ reports: [], error: errorText(e) }));
+    datasource
+      .getSegments(siteId)
+      .then((segments) => store({ segments }))
+      .catch(() => store({ segments: { saved: [], dimensions: [] } }));
+  }, [datasource, siteId]);
+
+  const reports = siteId ? meta[siteId]?.reports : undefined;
+  const segments = siteId ? meta[siteId]?.segments : undefined;
+  const error = sitesError ?? (siteId ? meta[siteId]?.error : undefined);
+
+  const update = (patch: Partial<MatomoQuery>, run = true) => {
+    onChange({ ...query, ...patch });
+    if (run) {
+      onRunQuery();
+    }
+  };
+
+  const siteOptions = useMemo<Array<ComboboxOption<string>>>(
+    () => [
+      ...sites.map((s) => ({ label: `${s.name} (${s.id})`, value: String(s.id), description: s.timezone })),
+      ...variableOptions(),
+    ],
+    [sites]
+  );
+
+  const report = useMemo(
+    () =>
+      reports?.find((r) => r.id === reportId) ??
+      reports?.find(
+        (r) =>
+          r.module === reportModule &&
+          r.action === reportAction &&
+          JSON.stringify(r.parameters ?? {}) === JSON.stringify(query.parameters ?? {})
+      ),
+    [reports, reportId, reportModule, reportAction, query.parameters]
+  );
+
+  const reportOptions = useMemo<Array<ComboboxOption<string>>>(() => {
+    const list = (reports ?? []).filter((r) => queryType !== 'summary' || !r.dimension);
+    const opts = list.map((r) => ({
+      label: r.name,
+      value: r.id,
+      group: r.category,
+      description: r.dimension ? `By ${r.dimension}` : `${r.module}.${r.action}`,
+    }));
+    if (reportModule && reportAction && !report) {
+      // Saved query whose report is not offered (other site, disabled plugin).
+      opts.unshift({
+        label: `${reportModule}.${reportAction}`,
+        value: reportId ?? `${reportModule}.${reportAction}`,
+        group: 'Current',
+        description: 'Not available for this site',
+      });
+    }
+    return opts;
+  }, [reports, queryType, reportModule, reportAction, reportId, report]);
+
+  const metricOptions = useMemo<Array<ComboboxOption<string>>>(() => {
+    if (queryType === 'live') {
+      return LIVE_METRICS;
+    }
+    return (report?.metrics ?? []).map((m) => ({
+      label: m.name || m.id,
+      value: m.id,
+      description: m.description ? `${m.id} – ${m.description}` : m.id,
+    }));
+  }, [report, queryType]);
+
+  const segmentOptions = useMemo<Array<ComboboxOption<string>>>(
+    () => [
+      ...(segments?.saved ?? []).map((s) => ({
+        label: s.name,
+        value: s.segment,
+        description: s.segment,
+        group: 'Saved',
+      })),
+    ],
+    [segments]
+  );
+
+  const metrics = query.metrics ?? [];
+  const hasUniques = metrics.some((m) => UNIQUE_METRICS.includes(m)) || (metrics.length === 0 && queryType !== 'live');
+  const nonAdditive = metrics.filter(isNonAdditive);
+  const reportTypes: QueryType[] = ['summary', 'evolution', 'report'];
+
+  return (
+    <Stack direction="column" gap={1}>
+      <InlineField label="Query type" labelWidth={LABEL_WIDTH}>
+        <RadioButtonGroup<QueryType>
+          options={QUERY_TYPES}
+          value={queryType}
+          onChange={(v) => update({ queryType: v })}
+        />
+      </InlineField>
+
+      <InlineField label="Site" labelWidth={LABEL_WIDTH} tooltip="Matomo site, or a dashboard variable">
+        <Combobox<string>
+          aria-label="Site"
+          width={40}
+          options={siteOptions}
+          value={query.siteId ?? (datasource.defaultSiteId ? String(datasource.defaultSiteId) : null)}
+          createCustomValue
+          placeholder="Select a site"
+          onChange={(opt) => {
+            if (opt) {
+              update({ siteId: opt.value });
+            }
+          }}
+        />
+      </InlineField>
+
+      {reportTypes.includes(queryType) && (
+        <InlineField label="Report" labelWidth={LABEL_WIDTH} tooltip="Reports as offered by this Matomo site">
+          <Combobox<string>
+            aria-label="Report"
+            width={60}
+            options={reportOptions}
+            value={
+              report?.id ?? (reportModule && reportAction ? (reportId ?? `${reportModule}.${reportAction}`) : null)
+            }
+            loading={!!siteId && reports === undefined && !error}
+            placeholder={siteId ? 'Select a report' : 'Select a site first'}
+            onChange={(opt) => {
+              const r = reports?.find((x) => x.id === opt?.value);
+              if (r) {
+                update({ reportId: r.id, module: r.module, action: r.action, parameters: r.parameters, metrics: [] });
+              }
+            }}
+          />
+        </InlineField>
+      )}
+
+      <InlineField label="Metrics" labelWidth={LABEL_WIDTH} tooltip="Empty = all metrics of the report">
+        <MultiCombobox<string>
+          width="auto"
+          minWidth={40}
+          maxWidth={100}
+          aria-label="Metrics"
+          options={metricOptions}
+          value={metrics}
+          placeholder="All metrics"
+          onChange={(opts) => {
+            if (opts) {
+              update({ metrics: opts.map((o) => o.value) });
+            }
+          }}
+        />
+      </InlineField>
+
+      <InlineField
+        label="Segment"
+        labelWidth={LABEL_WIDTH}
+        tooltip="Saved segment or a Matomo segment definition, e.g. deviceType==smartphone;countryCode==de. Variables are URL-encoded."
+      >
+        <Combobox<string>
+          aria-label="Segment"
+          width={60}
+          options={segmentOptions}
+          value={query.segment || null}
+          createCustomValue
+          isClearable
+          placeholder="All visits"
+          onChange={(opt) => {
+            // undefined: Enter without a matching option (Grafana 13.3) – keep the value;
+            // null: cleared by the user.
+            if (opt !== undefined) {
+              update({ segment: opt?.value ?? '' });
+            }
+          }}
+        />
+      </InlineField>
+
+      {(queryType === 'report' || queryType === 'evolution') && (
+        <Stack direction="row" gap={1}>
+          <InlineField
+            label={queryType === 'report' ? 'Rows' : 'Series'}
+            labelWidth={LABEL_WIDTH}
+            tooltip={
+              queryType === 'report'
+                ? 'Number of rows (filter_limit)'
+                : 'For reports with a dimension: one series per top value'
+            }
+          >
+            <Input
+              type="number"
+              width={10}
+              min={1}
+              defaultValue={query.limit ?? (queryType === 'report' ? DEFAULT_REPORT_LIMIT : DEFAULT_EVOLUTION_ROWS)}
+              onBlur={(e) => {
+                const n = parseInt(e.currentTarget.value, 10);
+                update({ limit: Number.isFinite(n) && n > 0 ? n : undefined });
+              }}
+            />
+          </InlineField>
+          <InlineField label="Flat" tooltip="Flatten hierarchical reports such as page URLs">
+            <InlineSwitch value={!!query.flat} onChange={(e) => update({ flat: e.currentTarget.checked })} />
+          </InlineField>
+          {queryType === 'evolution' && (
+            <InlineField label="Period" tooltip="Auto follows the panel interval; Matomo's smallest period is a day">
+              <RadioButtonGroup<EvolutionPeriod>
+                options={PERIODS}
+                value={query.period ?? 'auto'}
+                onChange={(v) => update({ period: v })}
+              />
+            </InlineField>
+          )}
+        </Stack>
+      )}
+
+      {queryType === 'live' && (
+        <InlineField label="Minutes" labelWidth={LABEL_WIDTH} tooltip="Look back this many minutes (max 2880)">
+          <Input
+            type="number"
+            width={10}
+            min={1}
+            max={2880}
+            defaultValue={query.lastMinutes ?? DEFAULT_LIVE_MINUTES}
+            onBlur={(e) => {
+              const n = parseInt(e.currentTarget.value, 10);
+              update({ lastMinutes: Number.isFinite(n) && n > 0 ? n : undefined });
+            }}
+          />
+        </InlineField>
+      )}
+
+      {(queryType === 'summary' || queryType === 'report') && hasUniques && (
+        <Text color="secondary" variant="bodySmall">
+          Unique visitors and users are only available when the time range is a single day, a calendar week or a
+          calendar month; Matomo does not compute them for other ranges.
+        </Text>
+      )}
+      {queryType === 'evolution' && nonAdditive.length > 0 && (
+        <Text color="secondary" variant="bodySmall">
+          {nonAdditive.join(', ')}: values per period. Do not add them up across periods; use the Summary query type for
+          totals of the time range.
+        </Text>
+      )}
+      {error && (
+        <Alert severity="error" title="Matomo">
+          {error}
+        </Alert>
+      )}
+    </Stack>
   );
 }

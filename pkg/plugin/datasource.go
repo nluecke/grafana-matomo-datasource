@@ -27,7 +27,7 @@ func NewDatasource(ctx context.Context, s backend.DataSourceInstanceSettings) (i
 	if err != nil {
 		return nil, err
 	}
-	ds := &Datasource{settings: settings, uid: s.UID}
+	ds := &Datasource{settings: settings, uid: s.UID, cache: matomo.NewCache(0), now: time.Now}
 	if ds.settingsErr = settings.Validate(); ds.settingsErr != nil {
 		return ds, nil
 	}
@@ -58,6 +58,8 @@ type Datasource struct {
 	settingsErr error
 	httpClient  *http.Client
 	client      *matomo.Client
+	cache       *matomo.Cache
+	now         func() time.Time
 }
 
 // Dispose releases resources when the datasource settings change.
@@ -65,18 +67,4 @@ func (d *Datasource) Dispose() {
 	if d.httpClient != nil {
 		d.httpClient.CloseIdleConnections()
 	}
-}
-
-// QueryData handles multiple queries and returns multiple responses.
-// Query types are implemented in the next development phase.
-func (d *Datasource) QueryData(_ context.Context, req *backend.QueryDataRequest) (*backend.QueryDataResponse, error) {
-	response := backend.NewQueryDataResponse()
-	for _, q := range req.Queries {
-		if d.settingsErr != nil {
-			response.Responses[q.RefID] = backend.ErrDataResponse(backend.StatusBadRequest, sentence(d.settingsErr.Error()))
-			continue
-		}
-		response.Responses[q.RefID] = backend.ErrDataResponse(backend.StatusNotImplemented, "Queries are not implemented yet.")
-	}
-	return response, nil
 }

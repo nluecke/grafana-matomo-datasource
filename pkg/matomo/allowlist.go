@@ -39,7 +39,8 @@ var reportModules = map[string]bool{
 	// premium plugins (Matomo Cloud / Marketplace) that publish reports via the API
 	"AbTesting": true, "Cohorts": true, "CrashAnalytics": true, "CustomReports": true,
 	"FormAnalytics": true, "Funnels": true, "MarketingCampaignsReporting": true,
-	"MediaAnalytics": true, "SearchEngineKeywordsPerformance": true, "UsersFlow": true,
+	"MediaAnalytics": true, "MultiChannelConversionAttribution": true,
+	"SearchEngineKeywordsPerformance": true, "UsersFlow": true,
 }
 
 // methods lists individually allowed methods of modules that also contain sensitive or
