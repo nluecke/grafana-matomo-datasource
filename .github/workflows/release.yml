@@ -25,13 +25,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: grafana/plugin-actions/build-plugin@build-plugin/v1.2.1
+      - uses: grafana/plugin-actions/build-plugin@build-plugin/v2.0.2
         with:
           # Community signature once the plugin is approved for the catalog and the repository
           # variable SIGN_PLUGIN is true; until then the archive stays unsigned (first submission).
           policy_token: ${{ vars.SIGN_PLUGIN == 'true' && secrets.GRAFANA_ACCESS_POLICY_TOKEN || '' }}
           attestation: true
-          # The action defaults to Go 1.25 / Node 20. Pin the exact patch required by go.mod:
+          # The action defaults to Go 1.25 / Node 22. Pin the exact patch required by go.mod:
           # A minor-only version can resolve to an older cached patch on the runner.
           go-version: '1.27.4'
           node-version: '22'

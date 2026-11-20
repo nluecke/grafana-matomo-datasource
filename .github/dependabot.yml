@@ -28,6 +28,10 @@ updates:
       # after catalog approval, so CI would not catch a break. Revisit when moving to Node 24.
       - dependency-name: '@grafana/sign-plugin'
         update-types: ['version-update:semver-major']
+      # @grafana/eslint-config 10 still configures @stylistic/type-annotation-spacing, which
+      # @stylistic/eslint-plugin 6 removed (ESLint fails to load the config).
+      - dependency-name: '@stylistic/eslint-plugin'
+        update-types: ['version-update:semver-major']
     groups:
       unit-test:
         patterns:
