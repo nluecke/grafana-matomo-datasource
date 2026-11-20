@@ -7,7 +7,7 @@
   "graphTooltip": 1,
   "time": {
     "from": "now/M",
-    "to": "now/M"
+    "to": "now"
   },
   "refresh": "",
   "schemaVersion": 41,
@@ -156,7 +156,7 @@
     {
       "type": "stat",
       "id": 3,
-      "title": "Unique visitors",
+      "title": "Uniques",
       "description": "Matomo computes unique visitors for a day, a calendar week or a calendar month only, e.g. Today, This week, This month or Last month. For other time ranges the tile stays empty.",
       "datasource": {
         "type": "nluecke-matomo-datasource",
@@ -225,7 +225,7 @@
     {
       "type": "stat",
       "id": 4,
-      "title": "Actions per visit",
+      "title": "Actions / visit",
       "description": "",
       "datasource": {
         "type": "nluecke-matomo-datasource",
@@ -294,7 +294,7 @@
     {
       "type": "stat",
       "id": 5,
-      "title": "Avg. visit duration",
+      "title": "Avg. duration",
       "description": "",
       "datasource": {
         "type": "nluecke-matomo-datasource",
@@ -433,8 +433,8 @@
     {
       "type": "stat",
       "id": 7,
-      "title": "Live: visits (30 min)",
-      "description": "Red when no visit was tracked in the last 30 minutes: a hint that tracking is broken. Good for an alert rule.",
+      "title": "Live",
+      "description": "Visits in the last 30 minutes. Red when no visit was tracked: a hint that tracking is broken. Good for an alert rule.",
       "datasource": {
         "type": "nluecke-matomo-datasource",
         "uid": "${datasource}"

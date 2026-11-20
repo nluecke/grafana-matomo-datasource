@@ -129,18 +129,18 @@ panels.append(row("Visitors", y)); y += 1
 summary = {"module": "VisitsSummary", "action": "get"}
 panels += [
     stat("Visits", 0, y, 4, [q("summary", **summary, metrics=["nb_visits"])], links=VISITORS),
-    stat("Unique visitors", 4, y, 4, [q("summary", **summary, metrics=["nb_uniq_visitors"])],
+    stat("Uniques", 4, y, 4, [q("summary", **summary, metrics=["nb_uniq_visitors"])],
          description=UNIQUES_HELP, links=VISITORS, no_value="Day, week or month only"),
-    stat("Actions per visit", 8, y, 4, [q("summary", **summary, metrics=["nb_actions_per_visit"])],
+    stat("Actions / visit", 8, y, 4, [q("summary", **summary, metrics=["nb_actions_per_visit"])],
          decimals=1, links=VISITORS),
-    stat("Avg. visit duration", 12, y, 4, [q("summary", **summary, metrics=["avg_time_on_site"])],
+    stat("Avg. duration", 12, y, 4, [q("summary", **summary, metrics=["avg_time_on_site"])],
          unit="s", links=VISITORS),
     stat("Bounce rate", 16, y, 4, [q("summary", **summary, metrics=["bounce_rate"])],
          unit="percentunit", decimals=1, links=VISITORS),
-    stat("Live: visits (30 min)", 20, y, 4, [q("live", lastMinutes=30, metrics=["visits"])],
+    stat("Live", 20, y, 4, [q("live", lastMinutes=30, metrics=["visits"])],
          color_mode="background", links=matomo_link("General_Visitors", "General_RealTime"),
          thresholds=[{"color": "red", "value": None}, {"color": "green", "value": 1}],
-         description="Red when no visit was tracked in the last 30 minutes: a hint that tracking is broken. "
+         description="Visits in the last 30 minutes. Red when no visit was tracked: a hint that tracking is broken. "
                      "Good for an alert rule."),
 ]
 y += 4
@@ -255,7 +255,7 @@ dashboard = {
     "tags": ["matomo", "web analytics"],
     "editable": True,
     "graphTooltip": 1,
-    "time": {"from": "now/M", "to": "now/M"},
+    "time": {"from": "now/M", "to": "now"},
     "refresh": "",
     "schemaVersion": 41,
     "version": 1,

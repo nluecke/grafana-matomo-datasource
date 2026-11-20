@@ -46,6 +46,8 @@ ci/
 .idea
 
 .eslintcache
+# npm cache of the plugin validator (validate-plugin skill)
+/.cache/
 
 # Local secrets
 .env

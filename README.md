@@ -8,16 +8,17 @@ Community project, not affiliated with or endorsed by InnoCraft Ltd or the Matom
 
 ## Repository layout
 
-| Path            | Content                                                                                                                 |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `pkg/matomo`    | Read-only Reporting API client: method allowlist (incl. bulk items), error detection, retries; `matomotest` fake server |
-| `pkg/plugin`    | Data source instance, health check                                                                                      |
-| `pkg/models`    | Settings model, validation and URL normalisation                                                                        |
-| `src`           | Config editor (query editor follows)                                                                                    |
-| `provisioning`  | Datasources for the dev stack                                                                                           |
-| `scripts/dev`   | Headless Matomo install (`bootstrap.sh`), synthetic access logs and import (`seed.sh`), Matomo 6 image                  |
-| `scripts/probe` | API probes from the feasibility spike (read-only against non-local targets)                                             |
-| `docs`          | Findings, measurements and design consequences                                                                          |
+| Path            | Content                                                                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pkg/matomo`    | Read-only Reporting API client: method allowlist (incl. bulk items), error detection, retries, bulk requests, response cache; `matomotest` fake server |
+| `pkg/plugin`    | Queries (time model, query types, frames, bulk planning), resources for the editor, health check                                                       |
+| `pkg/models`    | Settings model, validation and URL normalisation                                                                                                       |
+| `src`           | Config, query, variable and annotation editors; bundled dashboard (`src/dashboards`)                                                                   |
+| `tests`         | Playwright e2e tests against the dev stack                                                                                                             |
+| `provisioning`  | Data sources and dashboards for the dev stack                                                                                                          |
+| `scripts/dev`   | Headless Matomo install, synthetic seed (local and Cloud), live tracking, dashboard generator, Matomo 6 image                                          |
+| `scripts/probe` | API probes from the feasibility spike (read-only against non-local targets)                                                                            |
+| `docs`          | User guide (`docs/guide`), findings, measurements and design consequences                                                                              |
 
 ## Prerequisites
 
@@ -39,22 +40,34 @@ make dev
 3. imports 90 days of synthetic access logs (~150k pageviews) with Matomo's `import_logs.py` and
    runs `core:archive` (first run ≈ 5 minutes),
 
-then starts Grafana OSS with the plugin and two provisioned datasources (`Matomo`, `Matomo Cloud`).
+then starts Grafana OSS with the plugin, two provisioned datasources (`Matomo`, `Matomo Cloud`) and the
+dashboard _Matomo Overview_.
 
 | Service                       | URL                                    |
 | ----------------------------- | -------------------------------------- |
 | Grafana (anonymous admin)     | http://localhost:3000 (`GRAFANA_PORT`) |
 | Matomo (`admin` / see `.env`) | http://localhost:8080 (`MATOMO_PORT`)  |
 
-Other targets: `make down` (keep data), `make clean` (delete data), `make reseed`, `make logs`,
-`make matomo6` (second Matomo with the 6.x pre-release on port 8086, `.env.matomo6`).
+Other targets:
+
+| Target                                   | Purpose                                                                                                    |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `make seed-live`                         | Track synthetic visits continuously (real-time panels, alert demo); `ARGS="--rate 20 --minutes 10"`        |
+| `make pdc`                               | Grafana with a SOCKS5 proxy, as a PDC agent would route it; enable "Secure Socks Proxy" in the data source |
+| `make dashboard`                         | Regenerate `src/dashboards/matomo-overview.json` from `scripts/dev/gen_dashboard.py`                       |
+| `make matomo6`                           | Second Matomo with the 6.x pre-release on port 8086 (`.env.matomo6`), for token scopes                     |
+| `make reseed`                            | Wipe Matomo and seed 90 days up to today (new tokens in `.env`)                                            |
+| `make down` / `make clean` / `make logs` | Stop (keep data) / stop and delete data / follow logs                                                      |
+
+`scripts/dev/seed_cloud.py --site ID` replays the same synthetic profile into a Matomo Cloud trial
+through the bulk Tracking API (needs a write token in `MATOMO_CLOUD_SEED_TOKEN`).
 
 ## Tests
 
 ```bash
 make test               # go test, typecheck, lint, jest
 make e2e                # Playwright against the running dev stack
-make test-integration   # health checks against the instances in .env / .env.matomo6
+make test-integration   # health checks and all query types against the instances in .env / .env.matomo6
 make security           # gosec and govulncheck as run by the plugin validator
 ```
 
@@ -68,4 +81,5 @@ npx @grafana/plugin-validator@latest -sourceCodeUri file://$PWD nluecke-matomo-d
 
 ## Further reading
 
+- [src/README.md](src/README.md) and [docs/guide](docs/guide) – user documentation
 - [docs/findings.md](docs/findings.md) – API behaviour, measurements and Go/No-Go
