@@ -13,7 +13,8 @@ func TestIsAllowedMethod(t *testing.T) {
 		"API.getProcessedReport", "API.getRowEvolution", "API.getSuggestedValuesForSegment",
 		"API.getMatomoVersion", "SitesManager.getSitesWithAtLeastViewAccess", "Live.getCounters",
 		"Live.getLastVisitsDetails", "Annotations.getAll", "SegmentEditor.getAll",
-		"Funnels.getFunnelFlow", "MediaAnalytics.get", BulkMethod,
+		"Funnels.getFunnelFlow", "MediaAnalytics.get", "MultiChannelConversionAttribution.getChannelAttribution",
+		BulkMethod,
 	}
 	for _, m := range allowed {
 		if !IsAllowedMethod(m) {
@@ -27,6 +28,7 @@ func TestIsAllowedMethod(t *testing.T) {
 		"UsersManager.setUserAccess", "UsersManager.createAppSpecificTokenAuth", "Goals.addGoal",
 		"Goals.deleteGoal", "SegmentEditor.add", "CoreAdminHome.invalidateArchivedReports",
 		"CoreAdminHome.runScheduledTasks", "ScheduledReports.sendReport",
+		"MultiChannelConversionAttribution.setGoalAttribution",
 		// reads outside the allowlist (sensitive, external calls or expensive)
 		"UsersManager.getUsers", "UsersManager.getTokenAuth", "API.getSettings",
 		"SitesManager.getAllSites", "SitesManager.getSitesWithAdminAccess", "Live.getVisitorProfile",
