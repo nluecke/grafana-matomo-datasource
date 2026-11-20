@@ -33,6 +33,13 @@
     "version": "%VERSION%",
     "updated": "%TODAY%"
   },
+  "includes": [
+    {
+      "type": "dashboard",
+      "name": "Matomo Overview",
+      "path": "dashboards/matomo-overview.json"
+    }
+  ],
   "dependencies": {
     "grafanaDependency": ">=13.2.0",
     "plugins": []
