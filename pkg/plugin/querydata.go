@@ -31,7 +31,9 @@ const (
 	maxParallelQueries = 4
 )
 
-// QueryData runs the queries of one request concurrently.
+// QueryData runs the queries of one request in three steps: each query resolves its site
+// and determines its single Matomo call (plan); the uncached calls are bundled into
+// API.getBulkRequest; then each query builds its frames from its answer.
 func (d *Datasource) QueryData(ctx context.Context, req *backend.QueryDataRequest) (*backend.QueryDataResponse, error) {
 	response := backend.NewQueryDataResponse()
 	if d.settingsErr != nil {
@@ -41,66 +43,178 @@ func (d *Datasource) QueryData(ctx context.Context, req *backend.QueryDataReques
 		return response, nil
 	}
 	var mu sync.Mutex
-	var wg sync.WaitGroup
-	sem := make(chan struct{}, maxParallelQueries)
-	for _, q := range req.Queries {
-		wg.Go(func() {
-			sem <- struct{}{}
-			defer func() { <-sem }()
-			res := d.query(ctx, q)
-			mu.Lock()
-			response.Responses[q.RefID] = res
-			mu.Unlock()
-		})
+	set := func(refID string, r backend.DataResponse) {
+		mu.Lock()
+		response.Responses[refID] = r
+		mu.Unlock()
 	}
-	wg.Wait()
+	plans := make([]*plan, len(req.Queries))
+	parallel(len(req.Queries), func(i int) {
+		p, res := d.prepare(ctx, req.Queries[i])
+		if res != nil {
+			set(req.Queries[i].RefID, *res)
+			return
+		}
+		plans[i] = p
+	})
+	fetched := d.prefetch(ctx, plans)
+	parallel(len(plans), func(i int) {
+		if p := plans[i]; p != nil {
+			set(p.refID, d.run(ctx, p, fetched))
+		}
+	})
 	return response, nil
 }
 
-func (d *Datasource) query(ctx context.Context, dq backend.DataQuery) backend.DataResponse {
+// parallel runs fn for 0..n-1 with at most maxParallelQueries at a time.
+func parallel(n int, fn func(i int)) {
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, maxParallelQueries)
+	for i := range n {
+		wg.Go(func() {
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			fn(i)
+		})
+	}
+	wg.Wait()
+}
+
+// plan is the Matomo call of one query and how its answer becomes frames.
+type plan struct {
+	refID  string
+	siteID int64
+	method string
+	params url.Values
+	ttl    time.Duration
+	// bulk: the call may be bundled with the other calls of the request.
+	bulk  bool
+	build func(body []byte) (data.Frames, error)
+}
+
+func (p *plan) key() string { return matomo.CacheKey(p.method, p.params) }
+
+// fetchResult is the answer to one call of a bulk request.
+type fetchResult struct {
+	body []byte
+	err  error
+}
+
+// prepare resolves a query to its plan, or to a response when no call is needed (invalid
+// query, time range in the future).
+func (d *Datasource) prepare(ctx context.Context, dq backend.DataQuery) (*plan, *backend.DataResponse) {
+	fail := func(err error, siteID int64) (*plan, *backend.DataResponse) {
+		r := d.errorResponse(ctx, err, dq.RefID, siteID)
+		return nil, &r
+	}
 	q, err := parseQuery(dq.JSON, dq.QueryType)
 	if err != nil {
-		return d.errorResponse(ctx, err, dq.RefID, 0)
+		return fail(err, 0)
 	}
 	siteID, err := q.siteID(d.settings.DefaultSiteID)
 	if err != nil {
-		return d.errorResponse(ctx, err, dq.RefID, 0)
+		return fail(err, 0)
 	}
 	site, err := d.site(ctx, siteID)
 	if err != nil {
-		return d.errorResponse(ctx, err, dq.RefID, siteID)
+		return fail(err, siteID)
 	}
 	loc, err := LoadSiteLocation(site.Timezone)
 	if err != nil {
-		return d.errorResponse(ctx, badQuery("Site %d has an unsupported time zone %q.", siteID, site.Timezone), dq.RefID, siteID)
+		return fail(badQuery("Site %d has an unsupported time zone %q.", siteID, site.Timezone), siteID)
 	}
 
-	var frames data.Frames
-	switch q.QueryType {
-	case QueryTypeLive:
-		frames, err = d.queryLive(ctx, q, siteID)
-	default:
+	var p *plan
+	if q.QueryType == QueryTypeLive {
+		p = d.planLive(q, siteID)
+	} else {
 		r, ok := SiteDateRange(dq.TimeRange.From, dq.TimeRange.To, d.now(), loc)
 		if !ok {
 			f := data.NewFrame(dq.RefID)
 			f.AppendNotices(data.Notice{Severity: data.NoticeSeverityInfo, Text: "The time range lies in the future; Matomo has no data for it."})
-			return backend.DataResponse{Frames: data.Frames{f}}
+			return nil, &backend.DataResponse{Frames: data.Frames{f}}
 		}
 		rc := reportCall{q: q, siteID: siteID, site: site, loc: loc, r: r}
 		switch q.QueryType {
 		case QueryTypeSummary:
-			frames, err = d.querySummary(ctx, rc)
+			p = d.planSummary(rc)
 		case QueryTypeReport:
-			frames, err = d.queryReport(ctx, rc)
+			p = d.planReport(rc)
 		case QueryTypeEvolution:
-			frames, err = d.queryEvolution(ctx, rc, dq.Interval, dq.MaxDataPoints)
+			p = d.planEvolution(rc, dq.Interval, dq.MaxDataPoints)
+		case QueryTypeVisits:
+			p = d.planVisits(rc, dq.TimeRange)
+		case QueryTypeAnnotations:
+			p = d.planAnnotations(rc)
 		}
 	}
+	p.refID, p.siteID = dq.RefID, siteID
+	return p, nil
+}
+
+// prefetch bundles the uncached bulk-capable calls into API.getBulkRequest. Results are
+// stored in the cache and returned by key. If the bulk request fails as a whole, the
+// queries fall back to single calls.
+func (d *Datasource) prefetch(ctx context.Context, plans []*plan) map[string]fetchResult {
+	var calls []matomo.BulkCall
+	var pending []*plan
+	seen := map[string]bool{}
+	for _, p := range plans {
+		if p == nil || !p.bulk {
+			continue
+		}
+		k := p.key()
+		if seen[k] {
+			continue
+		}
+		seen[k] = true
+		if _, ok := d.cache.Get(k); ok && p.ttl > 0 {
+			continue
+		}
+		calls = append(calls, matomo.BulkCall{Method: p.method, Params: p.params})
+		pending = append(pending, p)
+	}
+	if len(calls) < 2 {
+		return nil
+	}
+	out := map[string]fetchResult{}
+	for start := 0; start < len(calls); start += matomo.MaxBulkCalls {
+		end := min(start+matomo.MaxBulkCalls, len(calls))
+		bodies, errs, err := d.client.Bulk(ctx, calls[start:end])
+		if err != nil {
+			backend.Logger.FromContext(ctx).Debug("Bulk request failed, falling back to single calls", "error", err)
+			continue
+		}
+		for i, p := range pending[start:end] {
+			if errs[i] != nil {
+				out[p.key()] = fetchResult{err: errs[i]}
+				continue
+			}
+			d.cache.Set(p.key(), bodies[i], p.ttl)
+			out[p.key()] = fetchResult{body: bodies[i]}
+		}
+	}
+	return out
+}
+
+// run fetches the plan's answer (bulk result, cache or a single call) and builds frames.
+func (d *Datasource) run(ctx context.Context, p *plan, fetched map[string]fetchResult) backend.DataResponse {
+	var body []byte
+	var err error
+	if r, ok := fetched[p.key()]; ok {
+		body, err = r.body, r.err
+	} else {
+		body, err = d.call(ctx, p.method, p.params, p.ttl)
+	}
 	if err != nil {
-		return d.errorResponse(ctx, err, dq.RefID, siteID)
+		return d.errorResponse(ctx, err, p.refID, p.siteID)
+	}
+	frames, err := p.build(body)
+	if err != nil {
+		return d.errorResponse(ctx, err, p.refID, p.siteID)
 	}
 	for _, f := range frames {
-		f.RefID = dq.RefID
+		f.RefID = p.refID
 	}
 	return backend.DataResponse{Frames: frames}
 }
@@ -136,30 +250,29 @@ func (rc reportCall) params(period Period, date string) url.Values {
 	return p
 }
 
-func (d *Datasource) querySummary(ctx context.Context, rc reportCall) (data.Frames, error) {
+func (d *Datasource) planSummary(rc reportCall) *plan {
 	period, date := SummaryPeriod(rc.r)
-	body, err := d.call(ctx, rc.method(), rc.params(period, date), d.ttl(rc.r, rc.loc))
-	if err != nil {
-		return nil, err
-	}
-	if jsonKind(body) != '{' {
-		return nil, badQuery("The report %s has a dimension; use the query type \"Report\" for it.", rc.method())
-	}
-	var obj jsonObject
-	if err := json.Unmarshal(body, &obj); err != nil {
-		return nil, fmt.Errorf("decode summary: %w", err)
-	}
-	metrics := metricColumns(rc.q.Metrics, &obj)
-	var notices []data.Notice
-	metrics, notices = dropUniques(metrics, period, notices)
-	f := summaryFrame(rc.method(), &obj, metrics, rc.site.Currency)
-	notices = append(notices, missingNotice(missingMetrics(metrics, &obj))...)
-	notices = append(notices, segmentNotice(rc.q.Segment, allZero(metrics, &obj))...)
-	f.AppendNotices(notices...)
-	return data.Frames{f}, nil
+	return &plan{method: rc.method(), params: rc.params(period, date), ttl: d.ttl(rc.r, rc.loc), bulk: true,
+		build: func(body []byte) (data.Frames, error) {
+			if jsonKind(body) != '{' {
+				return nil, badQuery("The report %s has a dimension; use the query type \"Report\" for it.", rc.method())
+			}
+			var obj jsonObject
+			if err := json.Unmarshal(body, &obj); err != nil {
+				return nil, fmt.Errorf("decode summary: %w", err)
+			}
+			metrics := metricColumns(rc.q.Metrics, &obj)
+			var notices []data.Notice
+			metrics, notices = dropUniques(metrics, period, notices)
+			f := summaryFrame(rc.method(), &obj, metrics, rc.site.Currency)
+			notices = append(notices, missingNotice(missingMetrics(metrics, &obj))...)
+			notices = append(notices, segmentNotice(rc.q.Segment, allZero(metrics, &obj))...)
+			f.AppendNotices(notices...)
+			return data.Frames{f}, nil
+		}}
 }
 
-func (d *Datasource) queryReport(ctx context.Context, rc reportCall) (data.Frames, error) {
+func (d *Datasource) planReport(rc reportCall) *plan {
 	period, date := SummaryPeriod(rc.r)
 	p := rc.params(period, date)
 	p.Set("filter_limit", strconv.Itoa(rc.q.Limit))
@@ -170,44 +283,43 @@ func (d *Datasource) queryReport(ctx context.Context, rc reportCall) (data.Frame
 		p.Set("filter_sort_column", rc.q.Metrics[0])
 		p.Set("filter_sort_order", "desc")
 	}
-	body, err := d.call(ctx, rc.method(), p, d.ttl(rc.r, rc.loc))
-	if err != nil {
-		return nil, err
-	}
-	var notices []data.Notice
-	switch jsonKind(body) {
-	case '{':
-		// Report without dimension: one row.
-		var obj jsonObject
-		if err := json.Unmarshal(body, &obj); err != nil {
-			return nil, fmt.Errorf("decode report: %w", err)
-		}
-		metrics := metricColumns(rc.q.Metrics, &obj)
-		metrics, notices = dropUniques(metrics, period, notices)
-		f := summaryFrame(rc.method(), &obj, metrics, rc.site.Currency)
-		f.AppendNotices(append(notices, missingNotice(missingMetrics(metrics, &obj))...)...)
-		return data.Frames{f}, nil
-	case '[':
-		var rows []*jsonObject
-		if err := json.Unmarshal(body, &rows); err != nil {
-			return nil, fmt.Errorf("decode report rows: %w", err)
-		}
-		metrics := metricColumns(rc.q.Metrics, rows...)
-		metrics, notices = dropUniques(metrics, period, notices)
-		f := reportFrame(rc.method(), rows, metrics, rc.site.Currency)
-		if len(rows) > 0 {
-			notices = append(notices, missingNotice(missingMetrics(metrics, rows...))...)
-		} else {
-			notices = append(notices, noDataNotice())
-		}
-		notices = append(notices, segmentNotice(rc.q.Segment, allZero(metrics, rows...))...)
-		f.AppendNotices(notices...)
-		return data.Frames{f}, nil
-	}
-	return nil, fmt.Errorf("unexpected report response")
+	return &plan{method: rc.method(), params: p, ttl: d.ttl(rc.r, rc.loc), bulk: true,
+		build: func(body []byte) (data.Frames, error) {
+			var notices []data.Notice
+			switch jsonKind(body) {
+			case '{':
+				// Report without dimension: one row.
+				var obj jsonObject
+				if err := json.Unmarshal(body, &obj); err != nil {
+					return nil, fmt.Errorf("decode report: %w", err)
+				}
+				metrics := metricColumns(rc.q.Metrics, &obj)
+				metrics, notices = dropUniques(metrics, period, notices)
+				f := summaryFrame(rc.method(), &obj, metrics, rc.site.Currency)
+				f.AppendNotices(append(notices, missingNotice(missingMetrics(metrics, &obj))...)...)
+				return data.Frames{f}, nil
+			case '[':
+				var rows []*jsonObject
+				if err := json.Unmarshal(body, &rows); err != nil {
+					return nil, fmt.Errorf("decode report rows: %w", err)
+				}
+				metrics := metricColumns(rc.q.Metrics, rows...)
+				metrics, notices = dropUniques(metrics, period, notices)
+				f := reportFrame(rc.method(), rows, metrics, rc.site.Currency)
+				if len(rows) > 0 {
+					notices = append(notices, missingNotice(missingMetrics(metrics, rows...))...)
+				} else {
+					notices = append(notices, noDataNotice())
+				}
+				notices = append(notices, segmentNotice(rc.q.Segment, allZero(metrics, rows...))...)
+				f.AppendNotices(notices...)
+				return data.Frames{f}, nil
+			}
+			return nil, fmt.Errorf("unexpected report response")
+		}}
 }
 
-func (d *Datasource) queryEvolution(ctx context.Context, rc reportCall, interval time.Duration, maxPoints int64) (data.Frames, error) {
+func (d *Datasource) planEvolution(rc reportCall, interval time.Duration, maxPoints int64) *plan {
 	period := Period(rc.q.Period)
 	var fine bool
 	if rc.q.Period == periodAuto {
@@ -218,10 +330,13 @@ func (d *Datasource) queryEvolution(ctx context.Context, rc reportCall, interval
 	if rc.q.Flat {
 		p.Set("flat", "1")
 	}
-	body, err := d.call(ctx, rc.method(), p, d.ttl(rc.r, rc.loc))
-	if err != nil {
-		return nil, err
-	}
+	return &plan{method: rc.method(), params: p, ttl: d.ttl(rc.r, rc.loc), bulk: true,
+		build: func(body []byte) (data.Frames, error) {
+			return evolutionFrames(rc, body, fine)
+		}}
+}
+
+func evolutionFrames(rc reportCall, body []byte, fine bool) (data.Frames, error) {
 	points, err := parseEvolution(body, rc.loc)
 	if err != nil {
 		return nil, err
@@ -265,7 +380,7 @@ func (d *Datasource) queryEvolution(ctx context.Context, rc reportCall, interval
 	return frames, nil
 }
 
-func (d *Datasource) queryLive(ctx context.Context, q *queryModel, siteID int64) (data.Frames, error) {
+func (d *Datasource) planLive(q *queryModel, siteID int64) *plan {
 	p := url.Values{}
 	p.Set("idSite", strconv.FormatInt(siteID, 10))
 	p.Set("lastMinutes", strconv.Itoa(q.LastMinutes))
@@ -276,18 +391,17 @@ func (d *Datasource) queryLive(ctx context.Context, q *queryModel, siteID int64)
 	if d.cacheTTL() == 0 {
 		ttl = 0
 	}
-	body, err := d.call(ctx, "Live.getCounters", p, ttl)
-	if err != nil {
-		return nil, err
-	}
-	var rows []*jsonObject
-	if err := json.Unmarshal(body, &rows); err != nil || len(rows) == 0 {
-		return nil, fmt.Errorf("unexpected Live.getCounters response")
-	}
-	metrics := metricColumns(q.Metrics, rows[0])
-	f := summaryFrame("Live.getCounters", rows[0], metrics, "")
-	f.AppendNotices(missingNotice(missingMetrics(metrics, rows[0]))...)
-	return data.Frames{f}, nil
+	return &plan{method: "Live.getCounters", params: p, ttl: ttl, bulk: true,
+		build: func(body []byte) (data.Frames, error) {
+			var rows []*jsonObject
+			if err := json.Unmarshal(body, &rows); err != nil || len(rows) == 0 {
+				return nil, fmt.Errorf("unexpected Live.getCounters response")
+			}
+			metrics := metricColumns(q.Metrics, rows[0])
+			f := summaryFrame("Live.getCounters", rows[0], metrics, "")
+			f.AppendNotices(missingNotice(missingMetrics(metrics, rows[0]))...)
+			return data.Frames{f}, nil
+		}}
 }
 
 // dropUniques removes unique visitor/user counts for periods Matomo does not compute them

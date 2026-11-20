@@ -3,6 +3,7 @@ package plugin
 import (
 	"context"
 	"encoding/json"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -61,14 +62,16 @@ func lastCall(t *testing.T, s *matomotest.Server, method string) map[string]stri
 	t.Helper()
 	var found map[string]string
 	for _, r := range s.Requests() {
+		if r.RawQuery != "" {
+			t.Errorf("request has a query string: %s", r.RawQuery)
+		}
 		if r.Form.Get("method") == method {
-			found = map[string]string{}
-			for k := range r.Form {
-				found[k] = r.Form.Get(k)
-			}
-			if r.RawQuery != "" {
-				t.Errorf("request has a query string: %s", r.RawQuery)
-			}
+			found = flatten(r.Form)
+		}
+	}
+	for _, in := range s.BulkItems() {
+		if in.Get("method") == method {
+			found = flatten(in)
 		}
 	}
 	if found == nil {
@@ -77,10 +80,24 @@ func lastCall(t *testing.T, s *matomotest.Server, method string) map[string]stri
 	return found
 }
 
+func flatten(v url.Values) map[string]string {
+	m := map[string]string{}
+	for k := range v {
+		m[k] = v.Get(k)
+	}
+	return m
+}
+
+// countCalls counts single and bulk calls of a method.
 func countCalls(s *matomotest.Server, method string) int {
 	n := 0
 	for _, r := range s.Requests() {
 		if r.Form.Get("method") == method {
+			n++
+		}
+	}
+	for _, in := range s.BulkItems() {
+		if in.Get("method") == method {
 			n++
 		}
 	}
@@ -387,7 +404,8 @@ func TestQueryErrors(t *testing.T) {
 		{map[string]any{"siteId": "1", "parameters": map[string]any{"token_auth": "x"}}, "summary", `Report parameter "token_auth" is not supported.`},
 		{map[string]any{"siteId": "1", "parameters": map[string]any{"idGoal": "1&method=x"}}, "summary", `Report parameter "idGoal": invalid value.`},
 		{map[string]any{"siteId": "1", "metrics": []string{"a b"}}, "summary", `Invalid metric name "a b".`},
-		{map[string]any{"siteId": "1"}, "visits", `Query type "visits" is not available yet.`},
+		{map[string]any{"siteId": "1", "columns": []string{"visitIp", "password"}}, "visits", `Unknown visit column "password".`},
+		{map[string]any{"siteId": "1", "limit": 101}, "visits", "At most 100 visits can be shown."},
 		{map[string]any{"siteId": "1"}, "nope", `Unknown query type "nope".`},
 		{map[string]any{"siteId": "1", "period": "hour"}, "evolution", "Period must be auto, day, week or month."},
 	}

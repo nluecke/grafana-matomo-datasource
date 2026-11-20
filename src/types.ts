@@ -29,6 +29,10 @@ export interface MatomoQuery extends DataQuery {
   period?: EvolutionPeriod;
   /** Live: minutes to look back. */
   lastMinutes?: number;
+  /** Visits: columns; empty = columns without personal data. */
+  columns?: string[];
+  /** Annotations: only starred ones. */
+  starredOnly?: boolean;
 }
 
 export type EvolutionPeriod = 'auto' | 'day' | 'week' | 'month';
@@ -43,6 +47,51 @@ export const DEFAULT_QUERY: Partial<MatomoQuery> = {
 export const DEFAULT_REPORT_LIMIT = 10;
 export const DEFAULT_EVOLUTION_ROWS = 5;
 export const DEFAULT_LIVE_MINUTES = 30;
+export const DEFAULT_VISITS_LIMIT = 20;
+export const MAX_VISITS_LIMIT = 100;
+
+export interface VisitColumn {
+  id: string;
+  name: string;
+  /** Selected when no columns are chosen. */
+  default?: boolean;
+  /** Identifies or locates a visitor; never selected by default. */
+  personal?: boolean;
+  /** Needs the page views of each visit (slower). */
+  actions?: boolean;
+}
+
+/** Columns of the visits query type. Must stay in sync with visitColumns in pkg/plugin/visits.go. */
+export const VISIT_COLUMNS: VisitColumn[] = [
+  { id: 'visitDuration', name: 'Duration', default: true },
+  { id: 'actions', name: 'Actions', default: true },
+  { id: 'visitorType', name: 'Visitor type', default: true },
+  { id: 'referrerTypeName', name: 'Channel', default: true },
+  { id: 'referrerName', name: 'Referrer', default: true },
+  { id: 'deviceType', name: 'Device', default: true },
+  { id: 'operatingSystemName', name: 'OS', default: true },
+  { id: 'browserName', name: 'Browser', default: true },
+  { id: 'country', name: 'Country', default: true },
+  { id: 'goalConversions', name: 'Conversions', default: true },
+  { id: 'totalEcommerceRevenue', name: 'Revenue', default: true },
+  { id: 'idVisit', name: 'Visit ID' },
+  { id: 'visitCount', name: 'Visit count' },
+  { id: 'referrerKeyword', name: 'Keyword' },
+  { id: 'language', name: 'Language' },
+  { id: 'deviceBrand', name: 'Device brand' },
+  { id: 'deviceModel', name: 'Device model' },
+  { id: 'resolution', name: 'Resolution' },
+  { id: 'continent', name: 'Continent' },
+  { id: 'visitEcommerceStatus', name: 'Ecommerce status' },
+  { id: 'entryPageUrl', name: 'Entry page', actions: true },
+  { id: 'entryPageTitle', name: 'Entry page title', actions: true },
+  { id: 'exitPageUrl', name: 'Exit page', actions: true },
+  { id: 'visitIp', name: 'IP address', personal: true },
+  { id: 'visitorId', name: 'Visitor ID', personal: true },
+  { id: 'userId', name: 'User ID', personal: true },
+  { id: 'region', name: 'Region', personal: true },
+  { id: 'city', name: 'City', personal: true },
+];
 
 /** Resource responses (pkg/plugin/resources.go). */
 export interface SiteOption {
