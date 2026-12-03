@@ -9,7 +9,7 @@
   "annotations": true,
   "executable": "gpx_matomo",
   "info": {
-    "description": "Web analytics reports, time series and real-time visitors from Matomo On-Premise and Matomo Cloud via the Reporting API. Independent Grafana plugin, not affiliated with, endorsed by or sponsored by InnoCraft Limited or the Matomo project",
+    "description": "Web analytics reports, time series and real-time visitors from Matomo On-Premise and Matomo Cloud via the Reporting API. This is an independent project. It is not affiliated with, endorsed by or sponsored by InnoCraft Limited or the Matomo project. Matomo is a trade mark used by InnoCraft Limited.",
     "author": {
       "name": "Niklas Lücke",
       "url": "https://github.com/nluecke"

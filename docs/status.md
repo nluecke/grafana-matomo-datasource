@@ -26,7 +26,7 @@ against Matomo 5.14.2, 6.1.0-b2 (local) and Matomo Cloud. `main` is green; no op
 - Plugin ID `nluecke-matomo-datasource` and repository `nluecke/grafana-matomo-datasource` unchanged.
 - Own neutral logo stays; the Matomo icon would need separate written permission.
 - Publisher and the exact notice from InnoCraft in `README.md`, `src/README.md`,
-  `docs/catalog-submission.md`; shortened form in the `plugin.json` description.
+  `docs/catalog-submission.md` and the `plugin.json` description.
 - Permission covers the free, non-commercial plugin only; ask legal@matomo.org before commercialising.
 
 ## Next steps
