@@ -1,8 +1,9 @@
 # Changelog
 
-## 1.0.0 (unreleased)
+## 0.9.0 (unreleased)
 
-Initial release.
+First version for the catalog review (unsigned). 1.0.0 follows with the community signature
+after Grafana's approval.
 
 - Data source for Matomo On-Premise (5.x, 6.x) and Matomo Cloud via the Reporting API: URL, token
   (sent only in the request body), default site, TLS, cache TTL, timeout, Private Data Source Connect;
