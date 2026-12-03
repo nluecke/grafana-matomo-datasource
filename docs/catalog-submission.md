@@ -1,13 +1,13 @@
 # Catalog submission – prepared texts
 
-Fields for grafana.com → _My Plugins_ → _Submit New Plugin_. Archive URL, checksum and commit are
-filled in once the release exists.
+Fields for grafana.com → _My Plugins_ → _Submit New Plugin_, for release `v0.9.1` (2026-12-03). For a
+later 0.9.x release, replace version, checksum and commit.
 
 - **Plugin ID:** `nluecke-matomo-datasource`
-- **Archive URL:** `https://github.com/nluecke/grafana-matomo-datasource/releases/download/v0.9.0/nluecke-matomo-datasource-0.9.0.zip`
-- **SHA1:** _from `nluecke-matomo-datasource-0.9.0.zip.sha1` of the release_
-- **Source code URL:** `https://github.com/nluecke/grafana-matomo-datasource/tree/v0.9.0`
-- **Provenance:** build attestation for the archive (`gh attestation verify nluecke-matomo-datasource-0.9.0.zip --repo nluecke/grafana-matomo-datasource`)
+- **Archive URL:** `https://github.com/nluecke/grafana-matomo-datasource/releases/download/v0.9.1/nluecke-matomo-datasource-0.9.1.zip`
+- **SHA1:** `a464046cf2ccb6564612a8972e7ad43612b5713b`
+- **Source code URL:** `https://github.com/nluecke/grafana-matomo-datasource/tree/v0.9.1` (commit `a069cfd5a9b378be399dee67d76d433f4c765068`)
+- **Provenance:** build attestation for the archive (`gh attestation verify nluecke-matomo-datasource-0.9.1.zip --repo nluecke/grafana-matomo-datasource`)
 
 ## Testing guidance for reviewers
 

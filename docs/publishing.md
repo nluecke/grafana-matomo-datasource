@@ -30,10 +30,12 @@ for the signature).
 
 1. [x] Make the repository public; then add the branch ruleset for `main` with the aggregate check
        `CI result` (rulesets need a public repository on the free plan).
-2. [ ] Changelog: date for 0.9.0 (done). Tag `v0.9.0` on `main` → release workflow → check the draft release
-       (archive, `.sha1`, attestation: `gh attestation verify <zip> --repo nluecke/grafana-matomo-datasource`),
-       publish it.
-3. [ ] Validator against the release archive; links must resolve now.
+2. [x] Changelog date, tag, release workflow, checks of the draft release (archive, `.sha1`,
+       attestation: `gh attestation verify <zip> --repo nluecke/grafana-matomo-datasource`), publish.
+       `v0.9.0` failed in the validator step (new npm advisories, no release); released as **0.9.1**
+       on 2026-12-03.
+3. [x] Validator against the release archive (image with osv-scanner, source at the tag): no errors,
+       only "unsigned plugin" (2026-12-03).
 4. [ ] grafana.com → _My Plugins_ → _Submit New Plugin_ with the texts from `docs/catalog-submission.md`.
 5. [ ] Automated checks: fix findings in 0.9.x releases and update the submission.
 6. [ ] Manual review: fix findings in 0.9.x releases.
