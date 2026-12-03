@@ -32,9 +32,8 @@ against Matomo 5.14.2, 6.1.0-b2 (local) and Matomo Cloud. `main` is green; no op
 ## Next steps
 
 1. ~~Apply the answer~~ done 2026-12-03.
-2. Branch `chore/release-prep` (not committed yet): version 0.9.0, changelog, `docs/publishing.md`,
-   `docs/catalog-submission.md`, Phase 7 matrix and this file → commit, PR, merge.
-3. Make the repository public, add the branch ruleset with `CI result`.
+2. ~~Release prep~~ merged in #35; dashboard links from the data source URL in #36.
+3. ~~Make the repository public, add the branch ruleset with `CI result`~~ done 2026-12-03.
 4. Tag `v0.9.0` → release workflow → check archive and attestation → publish → validator against the
    archive → submit in the catalog (texts in `catalog-submission.md`). Target: before 2026-12-20.
 5. Review findings → 0.9.x releases. After approval: `SIGN_PLUGIN=true`, signed **1.0.0**, Grafana Cloud
