@@ -1,7 +1,7 @@
 # Status (2026-12-03)
 
 legal@matomo.org answered on 2026-12-03 (see findings, Phase 7): name, ID and repository approved,
-own logo, fixed notice. Ready to continue with the release steps. Details of every
+own logo, fixed notice. **0.9.1** released on 2026-12-03 and ready for the catalog submission. Details of every
 finding: [findings.md](findings.md); release steps: [publishing.md](publishing.md).
 
 ## Done
@@ -34,9 +34,10 @@ against Matomo 5.14.2, 6.1.0-b2 (local) and Matomo Cloud. `main` is green; no op
 1. ~~Apply the answer~~ done 2026-12-03.
 2. ~~Release prep~~ merged in #35; dashboard links from the data source URL in #36.
 3. ~~Make the repository public, add the branch ruleset with `CI result`~~ done 2026-12-03.
-4. Tag `v0.9.0` → release workflow → check archive and attestation → publish → validator against the
-   archive → submit in the catalog (texts in `catalog-submission.md`). Target: before 2026-12-20.
-5. Review findings → 0.9.x releases. After approval: `SIGN_PLUGIN=true`, signed **1.0.0**, Grafana Cloud
+4. ~~Tag, release, validator~~ done 2026-12-03: `v0.9.0` failed (npm advisories, #38), **`v0.9.1`**
+   published, attestation and validator clean.
+5. Submit in the catalog (Niklas; values in `catalog-submission.md`). Target: before 2026-12-20.
+6. Review findings → 0.9.x releases. After approval: `SIGN_PLUGIN=true`, signed **1.0.0**, Grafana Cloud
    tests (Matomo Cloud direct, On-Premise via PDC, dashboard, alert rule).
 
 Every step that commits, publishes or submits needs Niklas's go.
