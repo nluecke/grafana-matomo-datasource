@@ -133,7 +133,7 @@ export interface SegmentsResponse {
 }
 
 /** Query of a dashboard variable (query variable with this data source). */
-export type VariableQueryType = 'sites' | 'segments' | 'segmentValues';
+export type VariableQueryType = 'sites' | 'segments' | 'segmentValues' | 'matomoUrl';
 
 export interface MatomoVariableQuery extends DataQuery {
   type?: VariableQueryType;

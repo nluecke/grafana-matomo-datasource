@@ -270,8 +270,11 @@ dashboard = {
         {"name": "site", "label": "Site", "type": "query", "datasource": DS,
          "query": {"refId": "site", "type": "sites"}, "definition": "Sites",
          "current": {}, "refresh": 1, "sort": 0, "hide": 0},
-        {"name": "matomo_url", "label": "Matomo URL", "type": "textbox", "query": "", "current": {},
-         "hide": 0, "description": "Root URL of Matomo (e.g. https://example.matomo.cloud/) for the panel links."},
+        # Hidden: the Matomo URL of the selected data source, for the "Open in Matomo" links.
+        {"name": "matomo_url", "label": "Matomo URL", "type": "query", "datasource": DS,
+         "query": {"refId": "matomo_url", "type": "matomoUrl"}, "definition": "Matomo URL",
+         "current": {}, "refresh": 1, "sort": 0, "hide": 2,
+         "description": "Root URL of the selected data source, for the panel links."},
     ]},
     "panels": panels,
 }

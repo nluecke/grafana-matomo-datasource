@@ -21,6 +21,7 @@ const TYPES: Array<{ label: string; value: VariableQueryType; description: strin
   { label: 'Sites', value: 'sites', description: 'Sites the token can view; value = site id' },
   { label: 'Saved segments', value: 'segments', description: "Segments from Matomo's segment editor" },
   { label: 'Segment values', value: 'segmentValues', description: 'Values of a dimension, e.g. countries' },
+  { label: 'Matomo URL', value: 'matomoUrl', description: 'Root URL of this data source, e.g. for panel links' },
 ];
 
 function errorText(e: unknown): string {
@@ -100,7 +101,7 @@ export function VariableQueryEditor({ query: rawQuery, onChange, datasource }: P
         <RadioButtonGroup<VariableQueryType> options={TYPES} value={type} onChange={(v) => update({ type: v })} />
       </InlineField>
 
-      {type !== 'sites' && (
+      {(type === 'segments' || type === 'segmentValues') && (
         <InlineField label="Site" labelWidth={LABEL_WIDTH} tooltip="Matomo site, or another variable">
           <Combobox<string>
             aria-label="Site"

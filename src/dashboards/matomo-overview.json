@@ -63,11 +63,21 @@
       {
         "name": "matomo_url",
         "label": "Matomo URL",
-        "type": "textbox",
-        "query": "",
+        "type": "query",
+        "datasource": {
+          "type": "nluecke-matomo-datasource",
+          "uid": "${datasource}"
+        },
+        "query": {
+          "refId": "matomo_url",
+          "type": "matomoUrl"
+        },
+        "definition": "Matomo URL",
         "current": {},
-        "hide": 0,
-        "description": "Root URL of Matomo (e.g. https://example.matomo.cloud/) for the panel links."
+        "refresh": 1,
+        "sort": 0,
+        "hide": 2,
+        "description": "Root URL of the selected data source, for the panel links."
       }
     ]
   },

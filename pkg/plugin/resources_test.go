@@ -127,3 +127,24 @@ func TestResourceErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestResourceMatomoURL(t *testing.T) {
+	s := matomotest.New()
+	defer s.Close()
+	ds := newDS(t, s.URL+"/analytics/index.php", `{}`, matomotest.Key)
+
+	status, body := callResource(t, ds, http.MethodGet, "matomo-url", "matomo-url")
+	if status != http.StatusOK {
+		t.Fatalf("status %d: %s", status, body)
+	}
+	var got struct{ URL string }
+	if err := json.Unmarshal(body, &got); err != nil {
+		t.Fatal(err)
+	}
+	if want := s.URL + "/analytics/"; got.URL != want {
+		t.Errorf("url = %q, want %q", got.URL, want)
+	}
+	if n := len(s.Requests()); n != 0 {
+		t.Errorf("matomo-url must not call Matomo, got %d requests", n)
+	}
+}

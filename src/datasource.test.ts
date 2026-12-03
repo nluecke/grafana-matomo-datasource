@@ -59,6 +59,8 @@ describe('findVariableValues', () => {
       switch (path) {
         case 'sites':
           return Promise.resolve([{ id: 1, name: 'Demo Shop', timezone: 'UTC', currency: 'EUR' }]);
+        case 'matomo-url':
+          return Promise.resolve({ url: 'https://example.matomo.cloud/' });
         case 'segments':
           return Promise.resolve({ saved: [{ name: 'Mobile', segment: 'deviceType==smartphone' }], dimensions: [] });
         default:
@@ -68,6 +70,14 @@ describe('findVariableValues', () => {
     ds.getResource = getResource as unknown as DataSource['getResource'];
     return { ds, getResource };
   }
+
+  it('returns the Matomo URL of the data source', async () => {
+    const { ds, getResource } = datasource();
+    expect(await ds.findVariableValues({ refId: 'A', type: 'matomoUrl' })).toEqual([
+      { text: 'https://example.matomo.cloud/', value: 'https://example.matomo.cloud/' },
+    ]);
+    expect(getResource).toHaveBeenCalledWith('matomo-url');
+  });
 
   it('lists sites with the id as value', async () => {
     const { ds } = datasource();

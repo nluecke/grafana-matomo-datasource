@@ -15,5 +15,6 @@
 - **Segments on Matomo Cloud** must be pre-processed (saved in Matomo's segment editor).
 - **Visit log:** at most 100 visits per query; on Matomo Cloud 20 visits take about 2 seconds.
 - **Annotations** are per day; Matomo stores no time of day.
-- **Panel links** in the bundled dashboard need the dashboard variable _Matomo URL_.
+- **Panel links** in the bundled dashboard use the data source URL; if Grafana reaches Matomo under an
+  internal address, the links do not work in the browser.
 - **Read-only:** writing to Matomo (annotations, goals, segments) is not supported by design.
