@@ -13,7 +13,7 @@ after Grafana's approval.
   counters), visits (visit log without personal data by default) and annotations.
 - Site time zones, Matomo periods (day/week/month, range), unique visitors only where Matomo computes
   them, no summing of rates.
-- Segments (saved or typed, with variables), template variables for sites, saved segments and segment
-  values.
+- Segments (saved or typed, with variables), template variables for sites, saved segments, segment
+  values and the Matomo URL of the data source.
 - Bulk requests, response cache, read-only method allowlist (also for every call inside bulk requests).
 - Bundled dashboard "Matomo Overview".

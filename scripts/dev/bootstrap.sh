@@ -129,6 +129,14 @@ elif ! has_geoip; then
   has_geoip || { log "DB-IP database missing"; exit 1; }
 fi
 
+# Grafana uses http://matomo.localhost:PORT/ (see docker-compose.yaml); Matomo's UI must trust that host
+# for the dashboard links.
+LINK_HOST="matomo.localhost:${MATOMO_PORT:-8080}"
+if ! dc exec -T matomo grep -q "trusted_hosts\[\] = \"$LINK_HOST\"" config/config.ini.php; then
+  dc exec -T -u www-data matomo ./console config:set "General.trusted_hosts[]=\"$LINK_HOST\"" >/dev/null
+  log "trusted host $LINK_HOST added"
+fi
+
 if token_works "${MATOMO_SUPERUSER_TOKEN:-}"; then
   log "superuser token from .env works"
 else

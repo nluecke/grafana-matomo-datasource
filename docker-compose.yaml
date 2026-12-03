@@ -13,8 +13,12 @@ services:
     # Replaces the base ports (3000 + delve 2345) so both can be moved if taken.
     ports: !override
       - '${GRAFANA_PORT:-3000}:3000/tcp'
+    # matomo.localhost works in the container (host-gateway) and in the browser (*.localhost
+    # resolves to the own machine), so the dashboard's "Open in Matomo" links work too.
+    extra_hosts:
+      - 'matomo.localhost:host-gateway'
     environment:
-      MATOMO_PROVISIONING_URL: http://matomo/
+      MATOMO_PROVISIONING_URL: http://matomo.localhost:${MATOMO_PORT:-8080}/
       MATOMO_VIEW_TOKEN: ${MATOMO_VIEW_TOKEN:-}
       MATOMO_CLOUD_URL: ${MATOMO_CLOUD_URL:-}
       MATOMO_CLOUD_TOKEN: ${MATOMO_CLOUD_TOKEN:-}

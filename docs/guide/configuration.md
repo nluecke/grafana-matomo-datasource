@@ -58,5 +58,6 @@ Further `jsonData` keys: `tlsSkipVerify`, `tlsAuthWithCACert` (with `secureJsonD
 ## Dashboard
 
 The data source ships the dashboard **Matomo Overview** (_Dashboards_ tab of the data source). Pick the
-site at the top. Set the variable **Matomo URL** to the root URL of Matomo to make the panel links open
-the matching Matomo report; Grafana offers no variable with the data source URL.
+site at the top. The panel links open the matching Matomo report for the dashboard's site and time
+range; they use the URL configured in the data source (hidden variable `matomo_url`), so that URL must
+also be reachable from the browser.
