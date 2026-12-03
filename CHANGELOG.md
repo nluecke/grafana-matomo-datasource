@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.9.0 (unreleased)
+## 0.9.0 (2026-12-03)
 
 First version for the catalog review (unsigned). 1.0.0 follows with the community signature
 after Grafana's approval.

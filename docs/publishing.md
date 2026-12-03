@@ -12,25 +12,25 @@ for the signature).
 
 - [x] Plugin ID `nluecke-matomo-datasource`, grafana.com organisation `nluecke` (the signing token must
       come from the organisation matching the first part of the plugin ID).
-- [x] Repository [nluecke/grafana-matomo-datasource](https://github.com/nluecke/grafana-matomo-datasource), Apache-2.0, private until release.
+- [x] Repository [nluecke/grafana-matomo-datasource](https://github.com/nluecke/grafana-matomo-datasource), Apache-2.0, public since 2026-12-03.
 - [x] Release workflow: tag `v*` → `grafana/plugin-actions/build-plugin` builds all platforms with Go
       1.27.4 (`GOTOOLCHAIN=local`), build provenance attestation, draft release. Signs only when the
       repository variable `SIGN_PLUGIN` is `true` (signing before approval fails with
       `409 Field is required: rootUrls`). Release tags are immutable: a failed release needs a new version.
-- [x] Own neutral logo (`src/img/logo.svg`); disclaimer "not affiliated with InnoCraft Ltd or the Matomo
-      project" in README and plugin description; screenshots from the synthetic seed stack only.
+- [x] Own neutral logo (`src/img/logo.svg`); publisher and InnoCraft's required notice in README and
+      plugin description; screenshots from the synthetic seed stack only.
 - [x] Validator (strict, with source): no errors; warnings only for links into the private repository
       and the missing signature (`docs/findings.md`, Phase 6).
-- [ ] Trademark: request to legal@matomo.org (use of "Matomo" in the name, "… for Matomo"); record the
-      date sent and the answer in `docs/findings.md`. Until then: no Matomo logo, name only descriptive.
+- [x] Trademark: permission from legal@matomo.org on 2026-12-03 (name "Data source for Matomo", plugin
+      ID, repository; no Matomo icon; free, non-commercial use only), see `docs/findings.md`.
 - [ ] Access policy token in the grafana.com organisation `nluecke` (scope `plugins:write`), stored only
       as repository secret `GRAFANA_ACCESS_POLICY_TOKEN` (needed from 1.0.0 on).
 
 ## First release and submission (each step after approval)
 
-1. [ ] Make the repository public; then add the branch ruleset for `main` with the aggregate check
+1. [x] Make the repository public; then add the branch ruleset for `main` with the aggregate check
        `CI result` (rulesets need a public repository on the free plan).
-2. [ ] Changelog: date for 0.9.0. Tag `v0.9.0` on `main` → release workflow → check the draft release
+2. [ ] Changelog: date for 0.9.0 (done). Tag `v0.9.0` on `main` → release workflow → check the draft release
        (archive, `.sha1`, attestation: `gh attestation verify <zip> --repo nluecke/grafana-matomo-datasource`),
        publish it.
 3. [ ] Validator against the release archive; links must resolve now.
