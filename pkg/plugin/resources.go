@@ -29,6 +29,7 @@ var segmentName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_.]{0,127}$`)
 //	GET reports?siteId=N                   report metadata (category, report, metrics)
 //	GET segments?siteId=N                  saved segments and segment dimensions
 //	GET segment-values?siteId=N&segment=S  suggested values of a segment dimension
+//	GET matomo-url                         Matomo root URL of this data source (for dashboard links)
 func (d *Datasource) CallResource(ctx context.Context, req *backend.CallResourceRequest, sender backend.CallResourceResponseSender) error {
 	if req.Method != http.MethodGet {
 		return sendJSON(sender, http.StatusMethodNotAllowed, errorBody("Method not allowed."))
@@ -46,6 +47,9 @@ func (d *Datasource) CallResource(ctx context.Context, req *backend.CallResource
 	switch req.Path {
 	case "sites":
 		out, err = d.resourceSites(ctx)
+	case "matomo-url":
+		// The normalized root URL; settings never accept credentials in the URL.
+		out = map[string]string{"url": d.settings.RootURL}
 	case "reports":
 		out, err = d.withSite(ctx, query, d.resourceReports)
 	case "segments":

@@ -105,11 +105,21 @@ export class DataSource extends DataSourceWithBackend<MatomoQuery, MatomoDataSou
     return this.getResource<string[]>('segment-values', { siteId, segment });
   }
 
+  /** Matomo root URL configured for this data source, ending with "/". */
+  async getMatomoUrl(): Promise<string> {
+    const { url } = await this.getResource<{ url: string }>('matomo-url');
+    return url;
+  }
+
   /** Values of a query variable. */
   async findVariableValues(query: MatomoVariableQuery, scopedVars?: ScopedVars): Promise<MetricFindValue[]> {
     if ((query.type ?? 'sites') === 'sites') {
       const sites = await this.getSites();
       return sites.map((s) => ({ text: s.name, value: String(s.id) }));
+    }
+    if (query.type === 'matomoUrl') {
+      const url = await this.getMatomoUrl();
+      return url ? [{ text: url, value: url }] : [];
     }
     const siteId = this.resolveSiteId(query.siteId, scopedVars);
     if (!siteId) {

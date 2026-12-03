@@ -42,6 +42,7 @@ Query variables with this data source list:
 | Sites          | site name / site ID       |                                                                                                          |
 | Saved segments | segment name / definition | Site (may be another variable)                                                                           |
 | Segment values | value                     | Site, dimension (e.g. `countryCode`, `deviceType`). Matomo suggests up to 30 values of the last 60 days. |
+| Matomo URL     | root URL of Matomo        | The URL configured in the data source, ending with `/`; for links into Matomo.                           |
 
 ## Requests to Matomo
 
