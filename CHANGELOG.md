@@ -1,9 +1,15 @@
 # Changelog
 
-## 0.9.0 (2026-12-03)
+## 0.9.1 (2026-12-03)
 
-First version for the catalog review (unsigned). 1.0.0 follows with the community signature
-after Grafana's approval.
+First version for the catalog review (unsigned); 0.9.0 was not released.
+
+- Development dependencies updated for new advisories (`cross-spawn`, `websocket-driver`, `ws`); none of
+  them is part of the plugin archive.
+
+## 0.9.0 (not released)
+
+First feature set; 1.0.0 follows with the community signature after Grafana's approval.
 
 - Data source for Matomo On-Premise (5.x, 6.x) and Matomo Cloud via the Reporting API: URL, token
   (sent only in the request body), default site, TLS, cache TTL, timeout, Private Data Source Connect;
