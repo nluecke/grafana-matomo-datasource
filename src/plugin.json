@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/grafana/grafana/main/docs/sources/developers/plugins/plugin.schema.json",
   "type": "datasource",
-  "name": "Matomo",
+  "name": "Data source for Matomo",
   "id": "nluecke-matomo-datasource",
   "metrics": true,
   "backend": true,
@@ -9,7 +9,7 @@
   "annotations": true,
   "executable": "gpx_matomo",
   "info": {
-    "description": "Web analytics reports, time series and real-time visitors from Matomo On-Premise and Matomo Cloud via the Matomo Reporting API (community plugin, not affiliated with InnoCraft Ltd or the Matomo project)",
+    "description": "Web analytics reports, time series and real-time visitors from Matomo On-Premise and Matomo Cloud via the Reporting API. Independent Grafana plugin, not affiliated with, endorsed by or sponsored by InnoCraft Limited or the Matomo project",
     "author": {
       "name": "Niklas Lücke",
       "url": "https://github.com/nluecke"

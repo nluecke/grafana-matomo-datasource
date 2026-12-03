@@ -1,4 +1,4 @@
-# Matomo data source for Grafana
+# Data source for Matomo
 
 Web analytics from [Matomo](https://matomo.org/) in Grafana, for **Matomo On-Premise** and
 **Matomo Cloud**, through the Matomo Reporting API. A URL and a view token are all it needs: no
@@ -56,6 +56,7 @@ database access, no exporter.
 
 ---
 
-Community plugin, not affiliated with, endorsed by or supported by InnoCraft Ltd or the Matomo project.
-"Matomo" is a trademark of InnoCraft Ltd. Report issues on
+Published by Niklas Lücke ([nluecke](https://github.com/nluecke)). This is an independent project. It is not affiliated with, endorsed by or sponsored by InnoCraft Limited or the Matomo project. Matomo is a trade mark used by InnoCraft Limited.
+
+Report issues on
 [GitHub](https://github.com/nluecke/grafana-matomo-datasource/issues).

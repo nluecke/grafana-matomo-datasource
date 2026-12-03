@@ -1,10 +1,10 @@
-# Matomo data source for Grafana – development
+# Data source for Matomo – development
 
 Grafana data source plugin (`nluecke-matomo-datasource`, Go backend) for Matomo On-Premise and Matomo
 Cloud via the Matomo Reporting API. User documentation: [src/README.md](src/README.md) (shown in the
 plugin catalog).
 
-Community project, not affiliated with or endorsed by InnoCraft Ltd or the Matomo project.
+Published by Niklas Lücke ([nluecke](https://github.com/nluecke)). This is an independent project. It is not affiliated with, endorsed by or sponsored by InnoCraft Limited or the Matomo project. Matomo is a trade mark used by InnoCraft Limited.
 
 ## Repository layout
 
