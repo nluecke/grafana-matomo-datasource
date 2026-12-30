@@ -14,7 +14,7 @@ for the signature).
       come from the organisation matching the first part of the plugin ID).
 - [x] Repository [nluecke/grafana-matomo-datasource](https://github.com/nluecke/grafana-matomo-datasource), Apache-2.0, public since 2026-12-03.
 - [x] Release workflow: tag `v*` → `grafana/plugin-actions/build-plugin` builds all platforms with Go
-      1.27.4 (`GOTOOLCHAIN=local`), build provenance attestation, draft release. Signs only when the
+      1.27.5 (`GOTOOLCHAIN=local`), build provenance attestation, draft release. Signs only when the
       repository variable `SIGN_PLUGIN` is `true` (signing before approval fails with
       `409 Field is required: rootUrls`). Release tags are immutable: a failed release needs a new version.
 - [x] Own neutral logo (`src/img/logo.svg`); publisher and InnoCraft's required notice in README and

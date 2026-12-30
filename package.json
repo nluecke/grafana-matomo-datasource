@@ -90,6 +90,7 @@
     "@types/react": "$@types/react",
     "@types/react-dom": "$@types/react-dom",
     "cross-spawn": "^7.1.2",
+    "parse5": "^8.1.1",
     "websocket-driver": "^0.8.3",
     "ws": "^8.23.1"
   }
