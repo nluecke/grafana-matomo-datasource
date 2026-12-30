@@ -121,6 +121,64 @@ func TestIntegrationQueries(t *testing.T) {
 	}
 }
 
+// TestIntegrationEvolutionSeriesCount: the number of series must not change the values
+// (filter_limit applies to every period). The range lies in the seeded 90 days.
+func TestIntegrationEvolutionSeriesCount(t *testing.T) {
+	url, token := os.Getenv("MATOMO_URL"), os.Getenv("MATOMO_VIEW_TOKEN")
+	if url == "" || token == "" {
+		t.Skip("not configured")
+	}
+	inst, err := NewDatasource(context.Background(), backend.DataSourceInstanceSettings{
+		URL: url, JSONData: []byte(`{}`), DecryptedSecureJSONData: map[string]string{"tokenAuth": token},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ds := inst.(*Datasource)
+	to := time.Now()
+	if v := os.Getenv("MATOMO_SEED_END"); v != "" { // seed older than today, YYYY-MM-DD
+		if to, err = time.Parse("2006-01-02", v); err != nil {
+			t.Fatal(err)
+		}
+	}
+	query := func(limit int) data.Frames {
+		res, err := ds.QueryData(context.Background(), &backend.QueryDataRequest{Queries: []backend.DataQuery{{
+			RefID: "A", QueryType: "evolution", Interval: 24 * time.Hour, MaxDataPoints: 1000,
+			JSON: json.RawMessage(fmt.Sprintf(`{"siteId":"1","module":"Actions","action":"getPageUrls",`+
+				`"flat":true,"metrics":["nb_visits"],"limit":%d}`, limit)),
+			TimeRange: backend.TimeRange{From: to.AddDate(0, 0, -59), To: to},
+		}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := res.Responses["A"].Error; err != nil {
+			t.Fatal(err)
+		}
+		return res.Responses["A"].Frames
+	}
+	few, many := query(5), query(20)
+	if len(few) != 5 || len(many) <= 5 {
+		t.Skipf("%d and %d series: not enough pages in the last 60 days", len(few), len(many))
+	}
+	differ := 0
+	for i, f := range few {
+		a, b := f.Fields[1], many[i].Fields[1]
+		if a.Labels["label"] != b.Labels["label"] {
+			t.Errorf("series %d: %s with 5 series, %s with 20", i, a.Labels["label"], b.Labels["label"])
+			continue
+		}
+		for j := range a.Len() {
+			x, y := a.At(j).(*float64), b.At(j).(*float64)
+			if (x == nil) != (y == nil) || (x != nil && *x != *y) {
+				differ++
+			}
+		}
+	}
+	if differ > 0 {
+		t.Errorf("%d values differ between 5 and 20 series", differ)
+	}
+}
+
 func describeFrames(frames data.Frames) string {
 	var parts []string
 	for i, f := range frames {

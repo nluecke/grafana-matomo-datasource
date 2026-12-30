@@ -351,17 +351,50 @@ func (d *Datasource) planEvolution(rc reportCall, interval time.Duration, maxPoi
 		period, fine = EvolutionPeriod(rc.r, interval, maxPoints)
 	}
 	p := rc.params(period, rc.r.Param())
-	p.Set("filter_limit", strconv.Itoa(rc.q.Limit))
+	// Matomo applies filter_limit to every period on its own, so it is not the number of
+	// series: a value outside the top rows of one day would be missing on that day.
+	rowLimit := evolutionRowLimit(rc.r, period, rc.q.Limit)
+	p.Set("filter_limit", strconv.Itoa(rowLimit))
+	// The nested goal metrics of every row are not used and make up a third of the response.
+	p.Set("hideColumns", "goals")
 	if rc.q.Flat {
 		p.Set("flat", "1")
 	}
+	if len(rc.q.Metrics) > 0 {
+		// Cut off by the metric that ranks the series.
+		p.Set("filter_sort_column", rc.q.Metrics[0])
+		p.Set("filter_sort_order", "desc")
+	}
 	return &plan{method: rc.method(), params: p, ttl: d.ttl(rc.r, rc.loc), bulk: true,
 		build: func(body []byte) (data.Frames, error) {
-			return evolutionFrames(rc, body, fine)
+			return evolutionFrames(rc, body, fine, rowLimit)
 		}}
 }
 
-func evolutionFrames(rc reportCall, body []byte, fine bool) (data.Frames, error) {
+const (
+	// evolutionRows is the number of rows requested per period for an evolution of a report
+	// with a dimension. It does not depend on the number of series (up to maxEvolutionRows),
+	// so that fewer series are a subset of more series.
+	evolutionRows = 100
+	// maxEvolutionTotalRows bounds the rows of all periods for long ranges (about 500 bytes
+	// per row).
+	maxEvolutionTotalRows = 20000
+)
+
+// evolutionRowLimit returns the rows to request per period: evolutionRows, fewer for long
+// ranges, but always more than the number of series.
+func evolutionRowLimit(r DateRange, period Period, series int) int {
+	periods := r.Days()
+	switch period {
+	case PeriodWeek:
+		periods = periods/7 + 2
+	case PeriodMonth:
+		periods = periods/28 + 2
+	}
+	return max(min(evolutionRows, maxEvolutionTotalRows/max(periods, 1)), 2*series)
+}
+
+func evolutionFrames(rc reportCall, body []byte, fine bool, rowLimit int) (data.Frames, error) {
 	points, err := parseEvolution(body, rc.loc)
 	if err != nil {
 		return nil, err
@@ -397,7 +430,13 @@ func evolutionFrames(rc reportCall, body []byte, fine bool) (data.Frames, error)
 
 	var frames data.Frames
 	if hasRows {
-		frames = evolutionRowFrames(rc.method(), points, metrics, rc.q.Limit, rc.site.Currency)
+		var gaps bool
+		frames, gaps = evolutionRowFrames(rc.method(), points, metrics, rc.q.Limit, rowLimit, rc.site.Currency)
+		if gaps {
+			notices = append(notices, data.Notice{Severity: data.NoticeSeverityInfo, Text: fmt.Sprintf(
+				"Gaps: the value is not among the top %d rows of that period, so its number is unknown (not 0).",
+				rowLimit)})
+		}
 		if len(frames) == 0 {
 			frames = data.Frames{data.NewFrame(rc.method())}
 		}

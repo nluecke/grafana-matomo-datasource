@@ -10,6 +10,10 @@
   from days by the plugin, as that would count returning visitors several times.
 - **Rates and averages** per period in time series are values of that period; do not sum them in
   Grafana. Use the query type _Summary_ for the time range.
+- **Time series per dimension value:** Matomo limits rows per period, not per time range. The plugin
+  requests the top 100 rows of every period (fewer for ranges of more than 200 periods). A value
+  outside of them has a gap in that period, with a notice, because its number is unknown; 0 means that
+  Matomo has no row for it.
 - **Archiving:** reports exist once Matomo has archived them. Instances without browser-triggered
   archiving, including Matomo Cloud, show new data and new segments only after the next archiving run.
 - **Segments on Matomo Cloud** must be pre-processed (saved in Matomo's segment editor).

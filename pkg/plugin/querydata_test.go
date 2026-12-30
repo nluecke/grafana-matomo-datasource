@@ -3,6 +3,7 @@ package plugin
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/url"
 	"strings"
 	"testing"
@@ -256,8 +257,10 @@ func TestEvolutionRowsTopN(t *testing.T) {
 	if res.Error != nil {
 		t.Fatal(res.Error)
 	}
-	if lastCall(t, s, "UserCountry.getCountry")["filter_limit"] != "2" {
-		t.Error("filter_limit not sent")
+	call := lastCall(t, s, "UserCountry.getCountry")
+	if call["filter_limit"] != "100" || call["filter_sort_column"] != "nb_visits" ||
+		call["filter_sort_order"] != "desc" || call["hideColumns"] != "goals" {
+		t.Errorf("unexpected params %v", call)
 	}
 	if len(res.Frames) != 2 {
 		t.Fatalf("frames = %d, want 2 (top 2)", len(res.Frames))
@@ -271,6 +274,86 @@ func TestEvolutionRowsTopN(t *testing.T) {
 	}
 	if f0.Config == nil || f0.Config.DisplayNameFromDS != "Germany" {
 		t.Errorf("display name %+v, want Germany for a single metric", f0.Config)
+	}
+}
+
+// filter_limit applies to every period: a label missing in a period with as many rows as
+// requested may have been cut off and must not become 0.
+func TestEvolutionRowsCutOff(t *testing.T) {
+	rows := func(n int, extra string) string {
+		var b strings.Builder
+		b.WriteString("[" + extra)
+		for i := range n {
+			if i > 0 || extra != "" {
+				b.WriteString(",")
+			}
+			fmt.Fprintf(&b, `{"label":"/p%d","nb_visits":%d}`, i, 500-i)
+		}
+		return b.String() + "]"
+	}
+	s := matomotest.New()
+	defer s.Close()
+	s.OnJSON("SitesManager.getSitesWithAtLeastViewAccess", querySitesJSON)
+	s.OnJSON("Actions.getPageUrls", `{"2026-11-18":`+rows(99, `{"label":"/sale","nb_visits":9000}`)+
+		`,"2026-11-19":`+rows(100, "")+`,"2026-11-20":`+rows(99, "")+`}`)
+	ds := newQueryDS(t, s, `{}`)
+
+	query := func(limit int) data.Frames {
+		res := runQueries(t, ds, tq{queryType: "evolution", model: map[string]any{
+			"siteId": "1", "module": "Actions", "action": "getPageUrls", "metrics": []string{"nb_visits"}, "limit": limit,
+		}, from: "2026-11-17T23:00:00Z", to: "2026-11-20T10:00:00Z"})["A"]
+		if res.Error != nil {
+			t.Fatal(res.Error)
+		}
+		return res.Frames
+	}
+
+	few, many := query(5), query(20)
+	if len(few) != 5 || len(many) != 20 {
+		t.Fatalf("frames = %d and %d, want 5 and 20", len(few), len(many))
+	}
+	for i := range few {
+		a, b := fieldByName(t, few[i], "nb_visits"), fieldByName(t, many[i], "nb_visits")
+		if a.Labels["label"] != b.Labels["label"] {
+			t.Errorf("series %d: %s with 5 series, %s with 20", i, a.Labels["label"], b.Labels["label"])
+		}
+	}
+	sale := fieldByName(t, few[0], "nb_visits")
+	if sale.Labels["label"] != "/sale" {
+		t.Fatalf("first series %v", sale.Labels)
+	}
+	if v := floatAt(t, sale, 1); v != nil {
+		t.Errorf("possibly cut off = %v, want null", *v)
+	}
+	if v := floatAt(t, sale, 2); v == nil || *v != 0 {
+		t.Errorf("complete period = %v, want 0", v)
+	}
+	if !strings.Contains(noticeTexts(few[0]), "not among the top 100 rows") {
+		t.Errorf("missing gap notice: %s", noticeTexts(few[0]))
+	}
+}
+
+func TestEvolutionRowLimit(t *testing.T) {
+	r := func(days int) DateRange {
+		start := Date{2020, time.January, 1}
+		return DateRange{Start: start, End: start.AddDays(days - 1)}
+	}
+	for _, c := range []struct {
+		days   int
+		period Period
+		series int
+		want   int
+	}{
+		{1, PeriodDay, 5, 100},
+		{90, PeriodDay, 20, 100},
+		{400, PeriodDay, 5, 50},
+		{2000, PeriodDay, 5, 10},
+		{2000, PeriodDay, 20, 40},
+		{2000, PeriodMonth, 20, 100},
+	} {
+		if got := evolutionRowLimit(r(c.days), c.period, c.series); got != c.want {
+			t.Errorf("%d days by %s, %d series: %d rows, want %d", c.days, c.period, c.series, got, c.want)
+		}
 	}
 }
 
