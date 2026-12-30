@@ -5,6 +5,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	// Site time zones must resolve on servers without time zone files, too.
+	_ "time/tzdata"
 )
 
 // Matomo reports by calendar day in the site's time zone: `date=today`, day keys and

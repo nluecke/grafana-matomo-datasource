@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.0 (2026-12-30)
+
+First signed version, with the changes from the catalog review.
+
+- Evolution of reports with a dimension: values outside the top rows of a single day were shown as 0,
+  and the number of series changed which series were picked. The plugin now requests up to 100 rows per
+  period, sorted by the first metric, and leaves a gap (with a notice) where a value may have been cut off.
+- Site time zones work on servers without time zone files.
+- Built with Go 1.27.5, `golang.org/x/net` 0.65.0 (security fixes).
+- Development dependency `parse5` updated for a new advisory; it is not part of the plugin archive.
+
 ## 0.9.1 (2026-12-03)
 
 First version for the catalog review (unsigned); 0.9.0 was not released.

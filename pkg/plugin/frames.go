@@ -303,8 +303,10 @@ func evolutionFrame(name string, points []periodPoint, metrics []string, currenc
 // evolutionRowFrames builds one time series frame per dimension value (label) for a report
 // with dimension. Labels are ranked by the first metric summed over the periods (only for
 // ranking; additive or not, the values themselves are never summed), keeping the top
-// limit. A label missing in a period has no row there: 0 for additive metrics.
-func evolutionRowFrames(name string, points []periodPoint, metrics []string, limit int, currency string) data.Frames {
+// limit. A label missing in a period has no row there: 0 for additive metrics. When the
+// period has rowLimit rows (the requested filter_limit), Matomo may have cut the label off:
+// null, and gaps is true.
+func evolutionRowFrames(name string, points []periodPoint, metrics []string, limit, rowLimit int, currency string) (frames data.Frames, gaps bool) {
 	type series struct {
 		label string
 		rank  float64
@@ -344,12 +346,16 @@ func evolutionRowFrames(name string, points []periodPoint, metrics []string, lim
 	for i, p := range points {
 		times[i] = p.t
 	}
-	frames := make(data.Frames, 0, len(all))
+	frames = make(data.Frames, 0, len(all))
 	for _, s := range all {
 		fields := []*data.Field{data.NewField("time", nil, times)}
 		for _, m := range metrics {
 			vals := make([]*float64, len(points))
-			for i := range points {
+			for i, p := range points {
+				if s.byIdx[i] == nil && len(p.rows) >= rowLimit {
+					gaps = true
+					continue
+				}
 				vals[i] = valuePtr(s.byIdx[i], m)
 				if vals[i] == nil && !isNonAdditive(m) {
 					zero := 0.0
@@ -370,5 +376,5 @@ func evolutionRowFrames(name string, points []periodPoint, metrics []string, lim
 		}
 		frames = append(frames, data.NewFrame(name, fields...))
 	}
-	return frames
+	return frames, gaps
 }

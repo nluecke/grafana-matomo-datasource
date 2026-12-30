@@ -33,5 +33,5 @@ jobs:
           attestation: true
           # The action defaults to Go 1.25 / Node 22. Pin the exact patch required by go.mod:
           # A minor-only version can resolve to an older cached patch on the runner.
-          go-version: '1.27.4'
+          go-version: '1.27.5'
           node-version: '22'
